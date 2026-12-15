@@ -1,8 +1,24 @@
 import type { Metadata } from "next";
-import { AssetsView } from "@/components/views/AssetsView";
+import { ModulePlaceholder } from "@/components/modules/module-placeholder";
+import { AssetsPreview } from "@/components/modules/previews";
 
-export const metadata: Metadata = { title: "Asset library" };
+export const metadata: Metadata = { title: "Asset Library" };
 
 export default function Page() {
-  return <AssetsView />;
+  return (
+    <ModulePlaceholder
+      href="/assets"
+      prompt="07"
+      phase="Asset Library"
+      previewTitle="Approved media"
+      capabilities={[
+        "Folders, tags and search",
+        "Upload with approval status",
+        "Usage rights and consent tracking",
+        "Brand templates",
+      ]}
+    >
+      <AssetsPreview />
+    </ModulePlaceholder>
+  );
 }

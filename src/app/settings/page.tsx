@@ -1,23 +1,24 @@
 import type { Metadata } from "next";
-import { Settings } from "lucide-react";
-import { ComingSoon } from "@/components/ui/ComingSoon";
+import { ModulePlaceholder } from "@/components/modules/module-placeholder";
+import { SettingsPreview } from "@/components/modules/previews";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default function Page() {
   return (
-    <ComingSoon
-      title={"Settings"}
-      description={"Team members, roles, brands and approval rules."}
-      icon={Settings}
-      phase={"foundation"}
-      spec={[
-        "Users and roles: admin, approver, editor, viewer; per-brand access.",
-        "SSO with AMA's identity provider.",
-        "Approval rules per brand.",
-        "Brand profiles: name, colours, logo, default hashtags.",
-        "Audit log."
+    <ModulePlaceholder
+      href="/settings"
+      prompt="12"
+      phase="Settings & Permissions"
+      previewTitle="Team and roles"
+      capabilities={[
+        "Users, roles and permissions",
+        "Brand-level access controls",
+        "Notification preferences",
+        "Audit log",
       ]}
-    />
+    >
+      <SettingsPreview />
+    </ModulePlaceholder>
   );
 }

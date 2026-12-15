@@ -1,23 +1,24 @@
 import type { Metadata } from "next";
-import { Inbox } from "lucide-react";
-import { ComingSoon } from "@/components/ui/ComingSoon";
+import { ModulePlaceholder } from "@/components/modules/module-placeholder";
+import { InboxPreview } from "@/components/modules/previews";
 
-export const metadata: Metadata = { title: "Unified inbox" };
+export const metadata: Metadata = { title: "Inbox" };
 
 export default function Page() {
   return (
-    <ComingSoon
-      title={"Unified inbox"}
-      description={"Comments, messages and mentions from every account in one queue."}
-      icon={Inbox}
-      phase={3}
-      spec={[
-        "One stream across Facebook, Instagram, LinkedIn, X, TikTok and YouTube.",
-        "Assign, tag, and mark done; SLA timers.",
-        "AI reply suggestions in AMA tone of voice; never auto-send.",
-        "PHI guardrail: flag messages that look like medical details and suggest moving to a private channel.",
-        "Saved replies library."
+    <ModulePlaceholder
+      href="/inbox"
+      prompt="10"
+      phase="Social Inbox"
+      previewTitle="Recent messages"
+      capabilities={[
+        "Comments and messages from every account",
+        "Assign conversations to teammates",
+        "Saved replies with brand voice",
+        "Escalation for patient-privacy concerns",
       ]}
-    />
+    >
+      <InboxPreview />
+    </ModulePlaceholder>
   );
 }

@@ -1,24 +1,24 @@
 import type { Metadata } from "next";
-import { BarChart3 } from "lucide-react";
-import { ComingSoon } from "@/components/ui/ComingSoon";
+import { ModulePlaceholder } from "@/components/modules/module-placeholder";
+import { AnalyticsPreview } from "@/components/modules/previews";
 
 export const metadata: Metadata = { title: "Analytics" };
 
 export default function Page() {
   return (
-    <ComingSoon
-      title={"Analytics"}
-      description={"Followers, reach, engagement and clicks across every brand and platform."}
-      icon={BarChart3}
-      phase={2}
-      spec={[
-        "Totals with change vs previous period: followers, reach, impressions, engagement, link clicks.",
-        "Audience growth over time, by platform and brand.",
-        "Top posts ranked by engagement rate.",
-        "Audience breakdown (age, location) where the platform API allows.",
-        "Filter by brand, platform, campaign and date range.",
-        "Export CSV."
+    <ModulePlaceholder
+      href="/analytics"
+      prompt="09"
+      phase="Analytics & Reporting"
+      previewTitle="Last 30 days"
+      capabilities={[
+        "Enterprise, brand, channel and post analytics",
+        "Period comparisons and benchmarks",
+        "Scheduled reports",
+        "CSV and PDF exports",
       ]}
-    />
+    >
+      <AnalyticsPreview />
+    </ModulePlaceholder>
   );
 }
