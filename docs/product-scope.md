@@ -52,6 +52,7 @@ The structure mirrors the AMA corporate site. It is configurable in the app (Bra
 - **Brand**, **BrandKit**, **ContentGuidelines**, **BrandTeamMember**, **ApprovalPreferences**
 - **SocialAccount**
 - **User**
+- **ContentItem** (Content Studio's master record) with one **ContentVariant** per selected social account (inherit or customize caption, media, format and link). See the README's *Content model* section.
 - **Post**: status lifecycle Draft → In Review → (Changes Requested) → Approved → Scheduled → Publishing → Published / Failed → Archived, with one **ChannelVariant** per network.
 - **Campaign**
 - **Asset**
@@ -70,6 +71,11 @@ Clickable, realistic workflows on mock data for every module in the roadmap, bui
 - Authentication and permission enforcement
 - Paid third-party integrations
 
+## Content Studio decisions (Prompt 03)
+- Content is written once (master) and adapted per **account**, not per platform, because one brand can have several accounts on the same network.
+- Readiness checks are deterministic rules from the brand's guidelines and provisional platform limits. They inform and can block review or scheduling, but they never claim compliance approval.
+- "Schedule" saves a planned time only. Publishing jobs, the calendar and approvals arrive in Prompts 04–06.
+
 ## Healthcare guardrails (to carry through every phase)
 - No protected health information in posts, comments or assets.
 - Patient and resident photos require documented consent; assets carry approval status.
@@ -81,7 +87,7 @@ Clickable, realistic workflows on mock data for every module in the roadmap, bui
 | --- | --- | --- |
 | 01 | Foundation & Dashboard ✓ | App shell, design system, shared data, overview dashboard, basic composer |
 | 02 | Brands & Accounts ✓ | Configurable hierarchy, brand profiles, brand kits, content guidelines, team & approval preferences, account inventory, add-brand wizard |
-| 03 | Content Studio | Full composer with per-channel captions, previews and media |
+| 03 | Content Studio ✓ | Master caption with per-account versions, media, live previews, Brand Guide, readiness, autosaved drafts, review and schedule prep |
 | 04 | Content Calendar | Month, week and list views, drag-to-reschedule |
 | 05 | Content Management | Drafts, queue, history, filters, lifecycle |
 | 06 | Approvals & Collaboration | Review queues, comments, revisions |

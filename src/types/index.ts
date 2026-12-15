@@ -227,6 +227,117 @@ export interface Post {
   isLocal?: boolean;
 }
 
+/* ---------- Content Studio (master content + account variants) ---------- */
+
+/** Prototype content formats. Which ones a platform accepts lives in src/lib/content/platform-rules.ts. */
+export type ContentFormat = "text" | "image" | "multi_image" | "video" | "link";
+
+export type ContentObjective =
+  | "awareness"
+  | "engagement"
+  | "recruitment"
+  | "provider_spotlight"
+  | "patient_education"
+  | "service_promotion"
+  | "event_promotion"
+  | "corporate_announcement"
+  | "other";
+
+/** A media reference. `alt` overrides the asset library's description for this post only. */
+export interface MediaRef {
+  assetId: ID;
+  alt?: string;
+}
+
+export interface LinkInfo {
+  url: string;
+  /** Call-to-action label shown with the link preview where the platform supports one. */
+  cta?: string;
+}
+
+/** "inherit" = use the master value; "custom" = use the variant's own value. */
+export type InheritMode = "inherit" | "custom";
+
+/** Per-account publishing state. Always "not_planned" or "planned" in the prototype (no real jobs). */
+export interface VariantPublishing {
+  state: "not_planned" | "planned" | "queued" | "published" | "failed";
+  plannedAt?: ISODate;
+  /** Filled by the future publishing service. */
+  externalPostId?: string;
+  error?: string;
+}
+
+/** Account-specific version of a content record. Inherits from the master unless customized. */
+export interface ContentVariant {
+  id: ID;
+  contentId: ID;
+  accountId: ID;
+  platform: Platform;
+  captionMode: InheritMode;
+  /** Used only when captionMode is "custom". */
+  caption: string;
+  mediaMode: InheritMode;
+  /** Used only when mediaMode is "custom". */
+  media: MediaRef[];
+  /** Overrides the master format when set (e.g. a link post on LinkedIn, an image post on Instagram). */
+  format?: ContentFormat;
+  /** Overrides the master link when set. */
+  link?: LinkInfo;
+  publishing: VariantPublishing;
+}
+
+/** An intended publishing time. Not a scheduled job: nothing is queued in the prototype. */
+export interface PlannedPublish {
+  /** Local date and time as entered, in `timeZone`. */
+  date: string; // YYYY-MM-DD
+  time: string; // HH:mm
+  timeZone: string;
+  /** The same moment in UTC. */
+  at: ISODate;
+  savedAt: ISODate;
+}
+
+export type ReviewerCategory = "marketing" | "brand_rep" | "compliance";
+
+/** Saved review preparation. Nobody is notified until Approvals (Prompt 06) exists. */
+export interface ReviewPrep {
+  note: string;
+  reviewers: ReviewerCategory[];
+  /** Copy of the brand's approval preferences when the preparation was saved. */
+  approvalSnapshot: ApprovalPreferences;
+  preparedAt: ISODate;
+}
+
+/** Master content record. One per post, owned by one brand, targeting one or more of its accounts. */
+export interface ContentItem {
+  schemaVersion: 2;
+  id: ID;
+  brandId: BrandId;
+  /** Internal only. Never shown in social previews. */
+  title: string;
+  caption: string;
+  media: MediaRef[];
+  format: ContentFormat;
+  link?: LinkInfo;
+  campaignId?: ID;
+  pillar?: string;
+  objective?: ContentObjective;
+  /** Internal only. */
+  tags: string[];
+  /** Internal only. */
+  notes: string;
+  creatorId: ID;
+  ownerId: ID;
+  createdAt: ISODate;
+  updatedAt: ISODate;
+  status: PostStatus;
+  planned?: PlannedPublish;
+  review?: ReviewPrep;
+  /** Selected account IDs, in display order. Each has exactly one variant. */
+  accountIds: ID[];
+  variants: ContentVariant[];
+}
+
 /* ---------- Campaigns ---------- */
 
 export type CampaignStatus = "planning" | "active" | "completed" | "paused";
@@ -247,6 +358,16 @@ export interface Campaign {
 
 export type AssetType = "image" | "video" | "document" | "template";
 
+/**
+ * illustrative = demo placeholder (AI-generated), never approved marketing material.
+ * needs_review = shows people or care settings and needs consent/marketing review before use.
+ * approved = carries a (demo) approval record from marketing.
+ */
+export type AssetReview = "illustrative" | "needs_review" | "approved";
+
+/** brand = only the owning brand and its sub-brands can use it; shared = available to every AMA brand. */
+export type AssetVisibility = "brand" | "shared";
+
 export interface Asset {
   id: ID;
   name: string;
@@ -256,7 +377,12 @@ export interface Asset {
   alt: string;
   brandId: BrandId;
   tags: string[];
-  approved: boolean;
+  review: AssetReview;
+  visibility: AssetVisibility;
+  /** Videos only: illustrative duration. Prototype videos are poster-frame placeholders. */
+  durationSec?: number;
+  /** True when the record is a labeled placeholder rather than real media (e.g. demo video). */
+  placeholder?: boolean;
   uploadedBy: ID;
   uploadedAt: ISODate;
   width: number;

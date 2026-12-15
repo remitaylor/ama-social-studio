@@ -25,6 +25,8 @@ export interface BrandSummary {
   attention: number;
   healthy: number;
   descendants: number;
+  /** Accounts on this brand plus every active sub-brand. */
+  scopeAccounts: number;
 }
 
 /** Per-brand rollups used by the directory, hierarchy and metrics. Accounts are counted on their own brand only. */
@@ -46,6 +48,7 @@ export function useBrandSummaries(): BrandSummary[] {
           attention: h.attention,
           healthy: h.healthy,
           descendants: descendantIds(brands, brand.id).filter((id) => index[id]?.status === "active").length,
+          scopeAccounts: accounts.filter((a) => a.brandId === brand.id || (index[a.brandId]?.status === "active" && descendantIds(brands, brand.id).includes(a.brandId))).length,
         };
       }),
     [brands, index, accounts],
@@ -54,7 +57,8 @@ export function useBrandSummaries(): BrandSummary[] {
 
 export function healthDetail(s: BrandSummary) {
   if (s.health === "none") return undefined;
-  if (s.attention) return `${s.attention} of ${s.accounts.length}`;
+  if (s.attention) return `${s.attention} of ${s.accounts.length} need attention`;
+  if (s.health === "partial") return `${s.healthy} of ${s.accounts.length} connected`;
   return `${s.healthy} connected`;
 }
 
@@ -119,8 +123,8 @@ export function BrandCard({ s }: { s: BrandSummary }) {
         <p className="truncate" title={s.parent?.name}>{s.parent ? <>Part of <span className="font-medium text-ink">{s.parent.name}</span></> : "Top of the AMA hierarchy"}</p>
         <p className="mt-2 flex items-center gap-2">
           {s.platforms.length ? <ChannelStack channels={s.platforms} /> : null}
-          <span>{s.accounts.length ? `${s.accounts.length} account${s.accounts.length === 1 ? "" : "s"}` : "No social accounts"}</span>
-          {s.descendants > 0 && <span>· {s.descendants} sub-brand{s.descendants === 1 ? "" : "s"}</span>}
+          <span title="Accounts owned directly by this brand">{s.accounts.length ? `${s.accounts.length} direct account${s.accounts.length === 1 ? "" : "s"}` : "No direct accounts"}</span>
+          {s.descendants > 0 && <span title="Accounts on this brand and all its active sub-brands">· {s.scopeAccounts} incl. {s.descendants} sub-brand{s.descendants === 1 ? "" : "s"}</span>}
         </p>
       </div>
       <div className="mt-auto flex items-center justify-between gap-2 border-t px-4 py-2.5 mt-3">

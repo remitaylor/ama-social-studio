@@ -310,14 +310,17 @@ export const setApprovalPrefs = (s: OrgState, brandId: BrandId, p: ApprovalPrefe
 
 /* ---------------- Derived summaries ---------------- */
 
-export type Health = "healthy" | "attention" | "none";
+/** healthy = every account connected; partial = nothing broken but some accounts not connected yet. */
+export type Health = "healthy" | "partial" | "attention" | "none";
 export const HEALTHY: AccountStatus[] = ["connected"];
 
-export function accountHealth(accounts: SocialAccount[]): { health: Health; healthy: number; attention: number; total: number } {
+export function accountHealth(accounts: SocialAccount[]): { health: Health; healthy: number; attention: number; notConnected: number; archived: number; total: number } {
   const live = accounts.filter((a) => !a.archived);
   const healthy = live.filter((a) => HEALTHY.includes(a.status)).length;
   const attention = live.filter((a) => a.status === "needs_reconnect" || a.status === "error" || a.status === "disconnected").length;
-  return { health: live.length === 0 ? "none" : attention ? "attention" : "healthy", healthy, attention, total: live.length };
+  const notConnected = live.filter((a) => a.status === "not_connected").length;
+  const health: Health = live.length === 0 ? "none" : attention ? "attention" : notConnected ? "partial" : "healthy";
+  return { health, healthy, attention, notConnected, archived: accounts.length - live.length, total: live.length };
 }
 
 export const scopeFor = (s: OrgState, id: BrandId) => scopeOf(s.brands, id);

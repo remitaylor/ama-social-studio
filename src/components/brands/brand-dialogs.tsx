@@ -8,6 +8,7 @@ import type { AccountStatus, AccountType, BrandColor, BrandId, Platform } from "
 import { campaigns } from "@/data/campaigns";
 import { posts } from "@/data/posts";
 import { useLocalDrafts } from "@/lib/drafts";
+import { displayTitle } from "@/lib/content";
 import { archiveImpact, flattenTree, kindLabel, org, useBrandIndex, useBrands, type ArchiveImpact } from "@/lib/org";
 import { accountStatusMeta, accountTypeLabel, platformMeta, platforms } from "@/lib/channels";
 import { cn } from "@/lib/utils";
@@ -349,7 +350,7 @@ function ArchiveDialog({ brandId }: { brandId: BrandId }) {
           <ImpactList title="Social accounts" items={impact.accounts.map((a) => `${platformMeta[a.channel].label}: ${a.handle}`)} note="Stay linked to the brand but can't be used for new posts." />
           <ImpactList title="Published and past posts" items={impact.historicalPosts.map((p) => p.title)} note="Kept for reporting." />
           <ImpactList title="Campaigns" items={impact.campaigns.map((c) => c.name)} note="Keep this brand in their history." />
-          <ImpactList title="Local drafts" items={localDrafts.map((d) => d.title)} note="Kept. Move them to another brand to keep working." />
+          <ImpactList title="Local drafts" items={localDrafts.map((d) => displayTitle(d))} note="Kept. Move them to another brand to keep working." />
           {!impact.childBrands.length && !impact.inFlightPosts.length && !impact.accounts.length && !impact.historicalPosts.length && !impact.campaigns.length && !localDrafts.length && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground"><Info className="size-4" aria-hidden /> Nothing else depends on this brand.</p>
           )}
@@ -380,6 +381,9 @@ function ImpactList({ title, items, note }: { title: string; items: string[]; no
 /* ---------------- Reset ---------------- */
 
 function ResetDialog() {
+  const drafts = useLocalDrafts();
+  const seed = useMemo(() => org.seedIds(), []);
+  const affected = drafts.filter((d) => !seed.brands.has(d.brandId) || d.accountIds.some((id) => !seed.accounts.has(id)));
   return (
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -387,9 +391,18 @@ function ResetDialog() {
           <DialogTitle>Reset brand demo data?</DialogTitle>
           <DialogDescription>
             This restores the original demo brands, social accounts, brand kits, guidelines, teams and approval settings in this browser.
-            Brands and accounts you created will be removed. Your saved post drafts are not affected.
+            Brands and accounts you created will be removed. Your saved post drafts are never deleted.
           </DialogDescription>
         </DialogHeader>
+        {affected.length > 0 && (
+          <div className="flex gap-2 rounded-lg bg-amber-soft p-3 text-xs text-amber-ink">
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            <p>
+              {affected.length} draft{affected.length === 1 ? " uses" : "s use"} a brand or account you created. {affected.length === 1 ? "It is" : "They are"} kept and
+              flagged in Content so you can pick a new brand or remove the missing accounts.
+            </p>
+          </div>
+        )}
         <DialogFooter>
           <Button variant="outline" onClick={closeDialog}>Cancel</Button>
           <Button variant="destructive" onClick={() => { org.reset(); closeDialog(); toast.success("Brand demo data reset"); }}><RotateCcw /> Reset brand data</Button>

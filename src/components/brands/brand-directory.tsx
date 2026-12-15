@@ -21,7 +21,7 @@ export function BrandDirectory() {
   const [kind, setKind] = useState<"all" | BrandKind>("all");
   const [parent, setParent] = useState("all");
   const [platform, setPlatform] = useState<"all" | Platform>("all");
-  const [health, setHealth] = useState<"all" | "healthy" | "attention" | "none">("all");
+  const [health, setHealth] = useState<"all" | "healthy" | "partial" | "attention" | "none">("all");
   const [status, setStatus] = useState<"active" | "archived" | "all">("active");
   const [sort, setSort] = useState<Sort>("hierarchy");
 
@@ -75,7 +75,7 @@ export function BrandDirectory() {
           <FilterSelect label="Brand type" value={kind} onChange={setKind} options={[{ value: "all", label: "All types" }, ...kinds.map((k) => ({ value: k, label: kindLabel[k] }))]} />
           <FilterSelect label="Parent organization" value={parent} onChange={setParent} options={[{ value: "all", label: "Any parent" }, ...parents.map((p) => ({ value: p.id, label: p.kind === "enterprise" ? "AMA Enterprise" : p.name }))]} className="sm:max-w-48" />
           <FilterSelect label="Social channel" value={platform} onChange={setPlatform} options={[{ value: "all", label: "Any channel" }, ...platformsInUse.map((p) => ({ value: p, label: platformMeta[p].label }))]} />
-          <FilterSelect label="Connection health" value={health} onChange={setHealth} options={[{ value: "all", label: "Any health" }, { value: "healthy", label: "Healthy" }, { value: "attention", label: "Needs attention" }, { value: "none", label: "No accounts" }]} />
+          <FilterSelect label="Connection health" value={health} onChange={setHealth} options={[{ value: "all", label: "Any health" }, { value: "healthy", label: "Healthy" }, { value: "partial", label: "Partially connected" }, { value: "attention", label: "Needs attention" }, { value: "none", label: "No accounts" }]} />
           <FilterSelect label="Brand status" value={status} onChange={setStatus} options={[{ value: "active", label: "Active" }, { value: "archived", label: "Archived" }, { value: "all", label: "Active & archived" }]} />
           <FilterSelect label="Sort by" value={sort} onChange={setSort} options={[{ value: "hierarchy", label: "Sort: Hierarchy" }, { value: "name", label: "Sort: Name" }, { value: "accounts", label: "Sort: Most accounts" }, { value: "attention", label: "Sort: Needs attention" }]} />
         </div>

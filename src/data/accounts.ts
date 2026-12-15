@@ -5,6 +5,7 @@ import { at } from "./demo-clock";
 export const accounts: SocialAccount[] = [
   { id: "acc-corp-li", brandId: "ama-corporate", channel: "linkedin", handle: "american-medical-administrators", displayName: "American Medical Administrators", followers: 9840, status: "connected", accountType: "company_page", lastSyncAt: at(0, 7, 55), isDemo: true },
   { id: "acc-corp-fb", brandId: "ama-corporate", channel: "facebook", handle: "AMAHealthcare", displayName: "American Medical Administrators", followers: 4120, status: "connected", accountType: "page", lastSyncAt: at(0, 7, 55), isDemo: true },
+  { id: "acc-corp-li-careers", brandId: "ama-corporate", channel: "linkedin", handle: "ama-careers", displayName: "AMA Careers", followers: 1460, status: "connected", accountType: "company_page", lastSyncAt: at(0, 7, 55), statusNote: undefined, isDemo: true },
   { id: "acc-corp-ig", brandId: "ama-corporate", channel: "instagram", handle: "@ama.healthcare", displayName: "AMA", followers: 2310, status: "connected", accountType: "business_profile", lastSyncAt: at(0, 7, 55), isDemo: true },
   { id: "acc-prac-li", brandId: "ama-practices", channel: "linkedin", handle: "ama-practices", displayName: "AMA Practices", followers: 1980, status: "connected", accountType: "company_page", lastSyncAt: at(0, 7, 55), isDemo: true },
   { id: "acc-spc-fb", brandId: "southern-primary-care", channel: "facebook", handle: "SouthernPrimaryCareGA", displayName: "Southern Primary Care", followers: 6420, status: "connected", accountType: "page", lastSyncAt: at(0, 7, 55), isDemo: true },

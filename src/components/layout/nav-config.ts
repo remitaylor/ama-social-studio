@@ -31,7 +31,7 @@ export const navItems: NavItem[] = [
 
 /** Extra routes that aren't in the sidebar but need breadcrumbs. */
 export const extraRoutes: Record<string, { label: string; parent?: string }> = {
-  "/create": { label: "Create post", parent: "/content" },
+  "/create": { label: "Content Studio", parent: "/content" },
 };
 
 export const isActivePath = (href: string, pathname: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));

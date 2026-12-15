@@ -16,6 +16,7 @@ import { formatAgo, formatCompact, formatNumber, formatPercent, formatWhen } fro
 import { platformMeta } from "@/lib/channels";
 import { useWorkspace } from "@/lib/workspace";
 import { useLocalDrafts } from "@/lib/drafts";
+import { displayTitle } from "@/lib/content";
 import { useHydrated } from "@/lib/use-hydrated";
 import { BrandAvatar } from "@/components/shared/brand-avatar";
 import { ChannelIcon, ChannelStack } from "@/components/shared/channel-icon";
@@ -238,7 +239,7 @@ function OverviewTab({ brand, onTab }: { brand: Brand; onTab: (t: string) => voi
             ) : (
               <ol className="mt-3 space-y-3">
                 {localDrafts.slice(0, 2).map((d) => (
-                  <li key={d.id} className="text-sm leading-snug"><span className="font-semibold">You</span> saved a draft <Link href={`/create?draft=${d.id}`} className="font-medium text-violet-ink hover:underline">{d.title}</Link><span className="block text-xs text-muted-foreground">{formatAgo(d.updatedAt)} · this browser</span></li>
+                  <li key={d.id} className="text-sm leading-snug"><span className="font-semibold">You</span> saved a draft <Link href={`/create?draft=${d.id}`} className="font-medium text-violet-ink hover:underline">{displayTitle(d)}</Link><span className="block text-xs text-muted-foreground">{formatAgo(d.updatedAt)} · this browser</span></li>
                 ))}
                 {recent.map((a) => (
                   <li key={a.id} className="text-sm leading-snug"><span className="font-semibold">{userById[a.userId]?.name}</span> {a.action} <Link href={a.href} className="font-medium text-violet-ink hover:underline">{a.target}</Link><span className="block text-xs text-muted-foreground">{formatAgo(a.createdAt)}</span></li>
@@ -298,7 +299,7 @@ function OverviewTab({ brand, onTab }: { brand: Brand; onTab: (t: string) => voi
         <section className="surface p-5">
           <h2 className="font-semibold">Quick actions</h2>
           <div className="mt-3 grid gap-2">
-            <Button variant="outline" className="justify-start" disabled={!active || brand.kind === "enterprise"} onClick={() => go("/create")}><PenSquare /> Create a post for this brand</Button>
+            <Button variant="outline" className="justify-start" disabled={!active || brand.kind === "enterprise"} onClick={() => go(`/create?brand=${brand.id}`)}><PenSquare /> Create a post for this brand</Button>
             <Button variant="outline" className="justify-start" onClick={() => go("/calendar")}><CalendarDays /> View calendar</Button>
             <Button variant="outline" className="justify-start" disabled={!active || brand.kind === "enterprise"} onClick={() => openDialog({ kind: "account", brandId: brand.id })}><Link2 /> Add social account</Button>
           </div>

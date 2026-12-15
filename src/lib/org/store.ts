@@ -128,5 +128,7 @@ export const org = {
     cached = SEED;
     listeners.forEach((l) => l());
   },
+  /** IDs of the seeded demo brands and accounts (anything else was created in this browser). */
+  seedIds: () => ({ brands: new Set(SEED.brands.map((b) => b.id)), accounts: new Set(SEED.accounts.map((a) => a.id)) }),
   read,
 };

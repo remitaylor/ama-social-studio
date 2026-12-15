@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { AssetReviewBadge } from "@/components/shared/asset-review-badge";
 import { useMemo } from "react";
-import { ArrowRight, CheckCircle2, FilePen, Lightbulb, Trash2 } from "lucide-react";
+import { ArrowRight, Lightbulb } from "lucide-react";
 import { toast } from "sonner";
 import type { Channel, PostStatus } from "@/types";
 import { approvals } from "@/data/approvals";
@@ -16,7 +17,7 @@ import { postById, posts } from "@/data/posts";
 import { userById, users } from "@/data/users";
 import { getKpis } from "@/lib/analytics";
 import { channelMeta } from "@/lib/channels";
-import { deleteLocalDraft, useLocalDrafts } from "@/lib/drafts";
+import { DraftsList, useScopedDrafts } from "@/components/content/drafts-list";
 import { formatAgo, formatBytes, formatDate, formatTime, formatWhen } from "@/lib/format";
 import { statusMeta } from "@/lib/status";
 import { cn } from "@/lib/utils";
@@ -86,7 +87,7 @@ const order: PostStatus[] = ["draft", "in_review", "changes_requested", "approve
 export function ContentPreview() {
   const brandOf = useBrandLookup();
   const scoped = useInScope(posts);
-  const local = useInScope(useLocalDrafts());
+  const local = useScopedDrafts();
   const counts = order.map((s) => [s, scoped.filter((p) => p.status === s).length] as const);
 
   return (
@@ -105,28 +106,7 @@ export function ContentPreview() {
           <h3 className="text-sm font-semibold">Your drafts in this browser</h3>
           <Button asChild size="sm" variant="outline"><Link href="/create">New post</Link></Button>
         </div>
-        {local.length === 0 ? (
-          <Empty>No local drafts yet. Drafts you save in Create post appear here.</Empty>
-        ) : (
-          <ul className="divide-y rounded-lg border">
-            {local.map((d) => (
-              <li key={d.id} className="flex items-center gap-3 p-3">
-                <PostThumb mediaIds={d.mediaIds} className="size-10 rounded-md" sizes="40px" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{d.title}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{brandOf(d.brandId).name} · edited {formatAgo(d.updatedAt)}</span>
-                </span>
-                <ChannelStack channels={chans(d)} />
-                <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${d.title}`}>
-                  <Link href={`/create?draft=${d.id}`}><FilePen /></Link>
-                </Button>
-                <Button size="icon-sm" variant="ghost" aria-label={`Delete ${d.title}`} onClick={() => { deleteLocalDraft(d.id); toast("Draft deleted"); }}>
-                  <Trash2 />
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <DraftsList />
       </div>
 
       <div>
@@ -275,7 +255,7 @@ export function AssetsPreview() {
           <figure key={a.id} className="overflow-hidden rounded-xl border">
             <div className="relative aspect-[4/3] bg-secondary">
               <Image src={a.src} alt={a.alt} fill sizes="(min-width: 1536px) 240px, (min-width: 640px) 30vw, 45vw" className="object-cover" />
-              {a.approved && <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-white/90 px-1.5 py-0.5 text-[10px] font-medium text-mint-ink"><CheckCircle2 className="size-3" aria-hidden />Approved</span>}
+              <AssetReviewBadge review={a.review} className="absolute top-2 left-2 shadow-sm" />
             </div>
             <figcaption className="p-2.5">
               <p className="truncate text-sm font-medium">{a.name}</p>

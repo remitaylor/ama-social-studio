@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, Archive, CheckCircle2, CircleDashed, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Archive, CheckCircle2, CircleDashed, CircleDot, type LucideIcon } from "lucide-react";
 import type { AccountStatus, BrandKind, BrandStatus } from "@/types";
 import type { Health } from "@/lib/org";
 import { kindLabel } from "@/lib/org";
@@ -22,6 +22,7 @@ export function AccountStatusBadge({ status, className }: { status: AccountStatu
 
 const healthMeta: Record<Health, { label: string; icon: LucideIcon; className: string }> = {
   healthy: { label: "Healthy", icon: CheckCircle2, className: "text-mint-ink" },
+  partial: { label: "Partially connected", icon: CircleDot, className: "text-amber-ink" },
   attention: { label: "Needs attention", icon: AlertTriangle, className: "text-coral-ink" },
   none: { label: "No accounts", icon: CircleDashed, className: "text-muted-foreground" },
 };

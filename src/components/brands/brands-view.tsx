@@ -17,16 +17,16 @@ import { useQueryState } from "./bits";
 
 export function BrandsView() {
   const brands = useBrands();
-  const accounts = useAccounts();
+  const accounts = useAccounts({ includeArchived: true });
   const [tab, setTab] = useQueryState("tab", "brands");
   const active = brands.filter((b) => b.status === "active" && b.kind !== "enterprise").length;
   const h = accountHealth(accounts);
 
   const metrics = [
-    { label: "Active brands", value: active, sub: `${brands.filter((b) => b.status === "archived").length} archived`, icon: Building2, tone: "bg-lavender text-violet-ink", onClick: () => setTab("brands") },
-    { label: "Social accounts", value: h.total, sub: `${new Set(accounts.map((a) => a.channel)).size} platforms`, icon: Link2, tone: "bg-sky-soft text-sky-ink", onClick: () => setTab("accounts") },
-    { label: "Healthy connections", value: h.healthy, sub: "Connected (Demo)", icon: CheckCircle2, tone: "bg-mint-soft text-mint-ink", onClick: () => setTab("accounts") },
-    { label: "Need attention", value: h.attention, sub: "Reconnect, error or disconnected", icon: AlertTriangle, tone: "bg-coral-soft text-coral-ink", onClick: () => setTab("accounts") },
+    { label: "Active brands", value: active, sub: `Excludes the AMA Enterprise workspace · ${brands.filter((b) => b.status === "archived").length} archived`, icon: Building2, tone: "bg-lavender text-violet-ink", onClick: () => setTab("brands") },
+    { label: "Social accounts", value: h.total, sub: `${h.healthy} connected · ${h.attention} need attention · ${h.notConnected} not connected${h.archived ? ` · ${h.archived} archived (not counted)` : ""}`, icon: Link2, tone: "bg-sky-soft text-sky-ink", onClick: () => setTab("accounts") },
+    { label: "Healthy connections", value: h.healthy, sub: "Accounts marked Connected (Demo)", icon: CheckCircle2, tone: "bg-mint-soft text-mint-ink", onClick: () => setTab("accounts") },
+    { label: "Need attention", value: h.attention, sub: "Needs reconnection, error or disconnected. Not connected is counted separately.", icon: AlertTriangle, tone: "bg-coral-soft text-coral-ink", onClick: () => setTab("accounts") },
   ];
 
   return (
@@ -59,7 +59,7 @@ export function BrandsView() {
               <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", m.tone)}><m.icon className="size-4" aria-hidden /></span>
             </div>
             <p className="mt-1 text-2xl font-bold tabular-nums text-ink sm:text-[28px]">{m.value}</p>
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">{m.sub}</p>
+            <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{m.sub}</p>
           </button>
         ))}
       </section>

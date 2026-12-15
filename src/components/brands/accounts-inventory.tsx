@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Archive, Link2Off, MoreHorizontal, Pencil, PlusCircle, RefreshCw, RotateCcw, Search, SearchX } from "lucide-react";
+import { Archive, Copy, Link2Off, MoreHorizontal, Pencil, PlusCircle, RefreshCw, RotateCcw, Search, SearchX } from "lucide-react";
 import { toast } from "sonner";
 import type { AccountStatus, BrandId, Platform, SocialAccount } from "@/types";
 import { org, scopeOf, useAccounts, useBrandLookup, useBrands, useBrandTree } from "@/lib/org";
@@ -30,6 +30,7 @@ export function AccountActions({ account }: { account: SocialAccount }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuItem onSelect={() => openDialog({ kind: "account", account })}><Pencil /> Edit details</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => copyHandle(account.handle)}><Copy /> Copy handle</DropdownMenuItem>
         {!account.archived && account.status !== "connected" && (
           <DropdownMenuItem onSelect={() => toast.info("Live connections aren't available yet", { description: "Connecting to Meta or LinkedIn needs the platform integrations planned for production. You can mark the record as Connected (Demo) under Edit details." })}>
             <RefreshCw /> Reconnect
@@ -46,19 +47,45 @@ export function AccountActions({ account }: { account: SocialAccount }) {
   );
 }
 
+async function copyHandle(handle: string) {
+  try {
+    await navigator.clipboard.writeText(handle);
+    toast.success("Handle copied", { description: handle });
+  } catch {
+    toast.error("Couldn't copy. Select the handle and copy it manually.");
+  }
+}
+
 function LastSync({ a }: { a: SocialAccount }) {
   if (a.status === "not_connected") return <span className="text-muted-foreground">Never</span>;
   if (!a.lastSyncAt) return <span className="text-muted-foreground">—</span>;
-  return <span title={new Date(a.lastSyncAt).toLocaleString("en-US")}>{formatAgo(a.lastSyncAt)}</span>;
+  const paused = a.status !== "connected";
+  return (
+    <span title={`${paused ? "Last successful sync" : "Last sync"}: ${new Date(a.lastSyncAt).toLocaleString("en-US")}`}>
+      {formatAgo(a.lastSyncAt)}
+      {paused && <span className="block text-[10px] font-medium text-coral-ink">Sync paused</span>}
+    </span>
+  );
 }
 
+/** Platform capabilities. They're only *available* while the account is connected. */
 function Capabilities({ a }: { a: SocialAccount }) {
+  const live = a.status === "connected" && !a.archived;
   return (
-    <span className="flex flex-wrap gap-1">
-      {platformMeta[a.channel].capabilities.map((c) => (
-        <span key={c} className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">{capabilityLabel[c]}</span>
-      ))}
-      {!platformMeta[a.channel].publishable && <span className="rounded border border-dashed px-1.5 py-0.5 text-[10px] text-muted-foreground">Publishing later</span>}
+    <span className="block">
+      <span className="flex flex-wrap gap-1">
+        {platformMeta[a.channel].capabilities.map((c) => (
+          <span
+            key={c}
+            title={live ? `${capabilityLabel[c]}: available (demo)` : `${capabilityLabel[c]}: supported by the platform, unavailable until the account is connected`}
+            className={cn("rounded px-1.5 py-0.5 text-[10px] font-medium", live ? "bg-mint-soft/70 text-mint-ink" : "border border-dashed text-muted-foreground/80")}
+          >
+            {capabilityLabel[c]}
+          </span>
+        ))}
+        {!platformMeta[a.channel].publishable && <span className="rounded border border-dashed px-1.5 py-0.5 text-[10px] text-muted-foreground">Publishing later</span>}
+      </span>
+      {!live && <span className="mt-1 block text-[10px] text-muted-foreground">Unavailable until connected</span>}
     </span>
   );
 }
@@ -146,8 +173,8 @@ export function AccountsInventory({ brandId, compact = false }: { brandId?: Bran
                 <div className="flex items-start gap-3">
                   <ChannelIcon channel={a.channel} size="lg" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-ink">{a.displayName}</p>
-                    <p className="truncate text-xs text-muted-foreground">{a.handle} · {accountTypeLabel[a.accountType]}</p>
+                    <p className="font-medium break-words text-ink">{a.displayName}</p>
+                    <p className="text-xs break-all text-muted-foreground">{a.handle} · {accountTypeLabel[a.accountType]}</p>
                   </div>
                   <AccountActions account={a} />
                 </div>
@@ -183,7 +210,7 @@ export function AccountsInventory({ brandId, compact = false }: { brandId?: Bran
                         <ChannelIcon channel={a.channel} size="lg" />
                         <span className="min-w-0">
                           <span className="block max-w-56 truncate font-medium text-ink" title={a.displayName}>{a.displayName}</span>
-                          <span className="block max-w-56 truncate text-xs text-muted-foreground">{a.handle}{a.followers ? ` · ${formatCompact(a.followers)} followers` : ""}<span className="2xl:hidden"> · {accountTypeLabel[a.accountType]}</span></span>
+                          <span className="block max-w-56 truncate text-xs text-muted-foreground" title={a.handle}>{a.handle}{a.followers ? ` · ${formatCompact(a.followers)} followers` : ""}<span className="2xl:hidden"> · {accountTypeLabel[a.accountType]}</span></span>
                         </span>
                       </span>
                     </td>

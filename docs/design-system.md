@@ -67,11 +67,21 @@ Defined in `src/lib/status.ts`.
 | disconnected | Disconnected | coral |
 | not_connected | Not connected | slate |
 
-Defined in `accountStatusMeta` in `src/lib/channels.ts`. The "(Demo)" suffix stays until real OAuth exists. Brand **health** rolls up its accounts: *Healthy* means everything is connected, *Needs attention* means at least one account is reconnect, error or disconnected, and *No accounts* means none are linked.
+Defined in `accountStatusMeta` in `src/lib/channels.ts`. The "(Demo)" suffix stays until real OAuth exists. Brand **health** rolls up its accounts: *Healthy* means everything is connected, *Partially connected* means nothing needs attention but some accounts aren't connected yet, *Needs attention* means at least one account is reconnect, error or disconnected, and *No accounts* means none are linked.
+
+### Content Studio states
+| State | Style |
+| --- | --- |
+| Master caption | violet note, "n/m inherit" counter on the tab |
+| Inherits master | dashed outline chip with a lock, hollow dot on the account tab |
+| Customized | solid violet chip, filled violet dot on the account tab and preview chip |
+| Readiness: blocking / warning / recommendation / complete | red / amber / sky / mint |
+| Asset review: Demo / Review / Approved | slate / amber / mint |
 
 ## Components
 - shadcn/ui primitives: Button, Card, Select, Dialog, Popover, Command, Sidebar, Table, Tabs, ToggleGroup, Tooltip, Sheet, and others.
 - Brands module: `BrandCard`/`BrandListRow`, `HierarchyTree` (`role=tree`), `AccountsInventory` (cards <1024px, table ≥1024px), `KindBadge`, `HealthIndicator`, `AccountStatusBadge`, `IllustrativeNote` (amber dashed callout for placeholder content), and `SaveBar` (a sticky dark bar for unsaved edits on profile tabs).
+- Content Studio (`src/components/composer`): `PublishTo`, `CaptionEditor` (format picker, version tabs, `CaptionField` with toolbar), `MediaStrip` + `AssetPicker`, `PreviewPanel` (Facebook, Instagram, LinkedIn), `ReadinessPanel`, `BrandGuide` (non-modal sheet), `ReviewDialog`, `ScheduleDialog`, `OrganizePanel`. Layout: `lg:grid-cols-[3fr_2fr]` with a sticky aside; Editor/Preview toggle below 1024px.
 - Shared app components: `PageHeader`, `StatusBadge`, `ChannelIcon`/`ChannelStack`, `BrandAvatar`/`BrandDot`, `UserAvatar`, `PostThumb`, `DemoBadge`, `Logo`.
 
 ## Rules
@@ -83,4 +93,6 @@ Defined in `accountStatusMeta` in `src/lib/channels.ts`. The "(Demo)" suffix sta
 - A zero change shows as a neutral "—" or "0%" with a flat icon, never green or red.
 - Every layout must work at 1920px, 1366px, about 820px (tablet) and 390px.
 - No horizontal page scroll at any size.
+- Previews never show "Sponsored", engagement counts, publish dates or success states. They are always labeled as previews.
+- Internal fields (title, notes, tags, objective) never appear in previews.
 - Focus states use the violet ring. Every icon-only button has an `aria-label`.

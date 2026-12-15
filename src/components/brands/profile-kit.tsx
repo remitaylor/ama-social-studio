@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { IllustrativeNote } from "./bits";
+import { AssetReviewBadge } from "@/components/shared/asset-review-badge";
 import { SaveBar, useDraft } from "./save-bar";
 
 const FONTS = ["Plus Jakarta Sans", "Inter", "Source Sans 3", "Merriweather", "Lato", "Open Sans", "Georgia"];
@@ -129,8 +130,8 @@ export function BrandKitTab({ brand }: { brand: Brand }) {
       <section className="surface p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-semibold">Approved imagery</h2>
-            <p className="text-xs text-muted-foreground">Photos from the Asset Library that represent this brand. All are AI-generated placeholders.</p>
+            <h2 className="font-semibold">Brand imagery</h2>
+            <p className="text-xs text-muted-foreground">Photos from the Asset Library that represent this brand. Each shows its review status. Demo images are AI-generated placeholders, not approved marketing assets.</p>
           </div>
           <Button variant="outline" size="sm" onClick={() => setPicker(true)}><ImagePlus /> Choose images</Button>
         </div>
@@ -141,6 +142,7 @@ export function BrandKitTab({ brand }: { brand: Brand }) {
             {draft.imageryAssetIds.map((id) => assetById[id]).filter(Boolean).map((a) => (
               <figure key={a.id} className="group relative overflow-hidden rounded-xl border">
                 <div className="relative aspect-[4/3]"><Image src={a.src} alt={a.alt} fill sizes="200px" className="object-cover" /></div>
+                <AssetReviewBadge review={a.review} short className="absolute top-1.5 left-1.5 shadow-sm" />
                 <figcaption className="truncate p-2 text-xs font-medium">{a.name}</figcaption>
                 <Button variant="secondary" size="icon-sm" className="absolute top-1.5 right-1.5 opacity-90" aria-label={`Remove ${a.name}`} onClick={() => set({ imageryAssetIds: draft.imageryAssetIds.filter((x) => x !== a.id) })}><X /></Button>
               </figure>
@@ -261,11 +263,11 @@ function ImagePicker({ selected, onDone, onCancel }: { selected: string[]; onDon
     <Dialog open onOpenChange={(o) => !o && onCancel()}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Choose approved imagery</DialogTitle>
+          <DialogTitle>Choose brand imagery</DialogTitle>
           <DialogDescription>{ids.length} selected from the Asset Library.</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-          {assets.map((a) => {
+          {assets.filter((a) => a.type === "image").map((a) => {
             const on = ids.includes(a.id);
             return (
               <button key={a.id} type="button" aria-pressed={on} onClick={() => setIds((x) => (on ? x.filter((i) => i !== a.id) : [...x, a.id]))} className={cn("relative aspect-square overflow-hidden rounded-lg border-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50", on ? "border-violet" : "border-transparent")} title={a.name}>
