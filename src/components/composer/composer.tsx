@@ -45,10 +45,15 @@ export function Composer() {
   const items = useContentItems();
   const [session, setSession] = useState<{ param: string | null; id: string | null; nonce: number }>({ param, id: param, nonce: 0 });
   // A different draft (or a fresh /create) was opened: start a new session.
-  if (param !== session.param && param !== session.id) setSession({ param, id: param, nonce: session.nonce + 1 });
+  // When the URL catches up with our own autosave (?draft=<our id>), just record it.
+  if (param !== session.param) {
+    if (param !== null && param === session.id) setSession({ ...session, param });
+    else setSession({ param, id: param, nonce: session.nonce + 1 });
+  }
 
   const onPersisted = useCallback((id: ID) => {
-    setSession((s) => ({ ...s, param: id, id }));
+    // Only the id changes here; `param` follows once the URL update is visible to useSearchParams.
+    setSession((s) => ({ ...s, id }));
     window.history.replaceState(null, "", `/create?draft=${encodeURIComponent(id)}`);
   }, []);
 

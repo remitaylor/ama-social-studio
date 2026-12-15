@@ -1,6 +1,6 @@
 import {
   BarChart3, CalendarDays, CheckCircle2, FileText, FolderOpen, Inbox, LayoutGrid, LifeBuoy,
-  Megaphone, Palette, Settings, Sparkles, type LucideIcon,
+  Megaphone, Palette, Radar, Settings, Sparkles, type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = {
@@ -22,6 +22,7 @@ export const navItems: NavItem[] = [
   { href: "/approvals", label: "Approvals", icon: CheckCircle2, group: "Workspace", summary: "Review queues, comments and sign-off.", badge: "approvals" },
   { href: "/inbox", label: "Inbox", icon: Inbox, group: "Workspace", summary: "Comments and messages from every account in one place." },
   { href: "/analytics", label: "Analytics", icon: BarChart3, group: "Workspace", summary: "Enterprise, brand, channel and post performance." },
+  { href: "/competitors", label: "Competitors", icon: Radar, group: "Workspace", summary: "Benchmark engagement against peer organizations and see what they post about." },
   { href: "/assets", label: "Asset Library", icon: FolderOpen, group: "Resources", summary: "Approved photos, videos, templates and brand files." },
   { href: "/brands", label: "Brands & Accounts", icon: Palette, group: "Resources", summary: "Brand profiles, brand kits and connected social accounts." },
   { href: "/ai-studio", label: "AI Studio", icon: Sparkles, group: "Resources", summary: "Brand-aware writing help and campaign ideas." },
