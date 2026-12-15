@@ -172,7 +172,7 @@ export function CompetitorsView() {
       </section>
 
       {/* Charts */}
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 [&>*]:min-w-0">
         <section className="surface p-4 sm:p-5">
           <h2 className="text-sm font-semibold">Engagement rate by organization</h2>
           <p className="text-xs text-muted-foreground">Average engagements per post ÷ followers</p>
@@ -205,7 +205,7 @@ export function CompetitorsView() {
       </div>
 
       {/* Topics */}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] [&>*]:min-w-0">
         <section className="surface overflow-hidden">
           <div className="border-b p-4 sm:px-5">
             <h2 className="text-sm font-semibold">What everyone is posting about</h2>
