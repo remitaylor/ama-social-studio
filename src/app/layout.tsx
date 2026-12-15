@@ -11,8 +11,18 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Social Studio · AMA", template: "%s · Social Studio" },
-  description: "Multi-brand social media management and marketing platform for AMA (prototype with demo data).",
+  metadataBase: new URL("https://ama-social-studio.vercel.app"),
+  title: { default: "AMA Social Studio", template: "%s · AMA Social Studio" },
+  description: "Plan, create and review social content across every AMA brand. Internal prototype with demo data.",
+  applicationName: "AMA Social Studio",
+  openGraph: {
+    type: "website",
+    siteName: "AMA Social Studio",
+    title: "AMA Social Studio",
+    description: "Plan, create and review social content across every AMA brand. Internal prototype with demo data.",
+    url: "/",
+  },
+  twitter: { card: "summary_large_image", title: "AMA Social Studio", description: "Plan, create and review social content across every AMA brand." },
   robots: { index: false, follow: false },
 };
 

@@ -1,29 +1,25 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-/** Original geometric mark: a rounded tile with a rising triangle and a spark dot. */
+/** AMA logo (official mark from the AMA corporate site). */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={cn("size-8 shrink-0", className)} aria-hidden="true">
-      <rect width="32" height="32" rx="9" fill="#7864D8" />
-      <path d="M8.5 22.5 15.2 10.4a1 1 0 0 1 1.75 0l6.55 12.1a.9.9 0 0 1-.8 1.33H9.3a.9.9 0 0 1-.8-1.33Z" fill="#fff" opacity=".95" />
-      <path d="M13.4 23.8 19.6 12.6l3.9 9.9a.9.9 0 0 1-.83 1.3Z" fill="#EEE9FC" />
-      <circle cx="23.2" cy="9.2" r="2.2" fill="#F2A58D" />
-    </svg>
+    <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg border bg-white", className)}>
+      <Image src="/brand/ama-logo.png" alt="AMA" width={320} height={163} className="h-auto w-[24px]" priority />
+    </span>
   );
 }
 
 export function Logo({ collapsed = false }: { collapsed?: boolean }) {
+  if (collapsed) return <LogoMark />;
   return (
     <span className="flex items-center gap-2.5">
-      <LogoMark />
-      {!collapsed && (
-        <span className="leading-none">
-          <span className="block text-[17px] font-bold tracking-tight text-ink">
-            social studio<span className="text-violet">.</span>
-          </span>
-          <span className="mt-1 block text-[11px] font-medium text-muted-foreground">by AMA Technology</span>
-        </span>
-      )}
+      <Image src="/brand/ama-logo.png" alt="AMA" width={320} height={163} className="h-auto w-[46px] shrink-0" priority />
+      <span className="h-7 w-px shrink-0 bg-border" aria-hidden />
+      <span className="leading-none">
+        <span className="block text-[15px] font-bold tracking-tight whitespace-nowrap text-ink">AMA Social Studio</span>
+        <span className="mt-1 block text-[11px] font-medium text-muted-foreground">Marketing workspace</span>
+      </span>
     </span>
   );
 }
