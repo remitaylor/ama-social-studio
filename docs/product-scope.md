@@ -13,23 +13,43 @@ Social Studio is AMA's internal platform for managing social media across many b
 | Viewer | Read-only analytics |
 
 ## Brand model
-The structure mirrors the AMA corporate site:
+The structure mirrors the AMA corporate site. It is configurable in the app (Brands & Accounts).
 
-- **AMA Enterprise** (all brands)
+- **AMA Enterprise** (root; holding company: American Medical Administrators, Inc.)
   - AMA Corporate
-  - AMA Practices
-    - Southern Primary Care
-    - St. Louis Area
-    - Southeast Missouri
-    - Missouri Valley RMC
-    - AMA Ohio
-  - AMA LTC
+  - AMA Practices (AMA Practice Management Company)
+    - Southern Primary Care (AMGA): Southern Primary Care Macon
+    - St. Louis Area (AMMO)
+    - Southeast Missouri (AMMO): McPherson Medical and Diagnostic
+    - Missouri Valley Regional Medical Center (hospital)
+    - AMA Ohio (AMOH): Willard Medical & Diagnostic
+  - AMA LTC (AMA LTC Management Company)
   - Post-Acute Medical Services
 
-A brand owns its social accounts, assets and brand kit. Choosing a parent brand in the workspace selector includes all of its descendants.
+**Brand types:** enterprise, parent organization, subsidiary, brand, practice network, individual practice, hospital, location.
+
+**Rules:**
+- Stable slug IDs, any depth, and no cycles or orphans.
+- Every brand is active or archived; archiving is soft and keeps history.
+- Any brand, including a parent, may own social accounts.
+- Choosing a brand in the workspace selector includes all its active descendants, and each account is counted once.
+
+**Account relationships:**
+- A **SocialAccount** belongs to exactly one brand and has:
+  - a platform (Facebook, Instagram, LinkedIn, Google Business Profile, YouTube, TikTok or X);
+  - an account type and a connection status;
+  - a last sync time;
+  - capabilities derived from the platform.
+- Only connected accounts on publishable platforms (currently Facebook, Instagram and LinkedIn) can be chosen in the composer.
+
+**Brand context** (stored per brand, for reuse by the composer, AI Studio and approvals):
+- **BrandKit:** logos, colors, typography, documents and imagery.
+- **ContentGuidelines:** 12 sections.
+- **BrandTeamMember[]**
+- **ApprovalPreferences**
 
 ## Core objects
-- **Brand**
+- **Brand**, **BrandKit**, **ContentGuidelines**, **BrandTeamMember**, **ApprovalPreferences**
 - **SocialAccount**
 - **User**
 - **Post**: status lifecycle Draft → In Review → (Changes Requested) → Approved → Scheduled → Publishing → Published / Failed → Archived, with one **ChannelVariant** per network.
@@ -46,7 +66,7 @@ Clickable, realistic workflows on mock data for every module in the roadmap, bui
 
 ## Out of scope (for now)
 - Real social account connections and publishing
-- A database or persistence beyond localStorage
+- A database or persistence beyond localStorage. The org data layer (`src/lib/org`) is shaped so it can be swapped for an API.
 - Authentication and permission enforcement
 - Paid third-party integrations
 
@@ -59,8 +79,8 @@ Clickable, realistic workflows on mock data for every module in the roadmap, bui
 ## Roadmap
 | # | Module | Outcome |
 | --- | --- | --- |
-| 01 | Foundation & Dashboard | App shell, design system, shared data, overview dashboard, basic composer |
-| 02 | Brands & Accounts | Brand profiles, brand kits, account connections, workspace management |
+| 01 | Foundation & Dashboard ✓ | App shell, design system, shared data, overview dashboard, basic composer |
+| 02 | Brands & Accounts ✓ | Configurable hierarchy, brand profiles, brand kits, content guidelines, team & approval preferences, account inventory, add-brand wizard |
 | 03 | Content Studio | Full composer with per-channel captions, previews and media |
 | 04 | Content Calendar | Month, week and list views, drag-to-reschedule |
 | 05 | Content Management | Drafts, queue, history, filters, lifecycle |

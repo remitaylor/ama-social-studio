@@ -3,12 +3,12 @@
 import { useMemo, useState } from "react";
 import { CalendarRange } from "lucide-react";
 import type { BrandId, DateRangeKey } from "@/types";
-import { brands, childrenOf } from "@/data/brands";
+import { useBrandTree } from "@/lib/org";
 import { getKpis, rangeLabel } from "@/lib/analytics";
 import { useWorkspace } from "@/lib/workspace";
 import { DemoBadge } from "@/components/shared/demo-badge";
 import { PageHeader } from "@/components/shared/page-header";
-import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ActivityFeed } from "./activity-feed";
 import { AttentionPanel } from "./attention-panel";
 import { BrandTable } from "./brand-table";
@@ -22,7 +22,7 @@ export function OverviewView() {
   const { brandId, brand, scope, setBrandId } = useWorkspace();
   const [range, setRange] = useState<DateRangeKey>("30d");
   const kpis = useMemo(() => getKpis(scope, range), [scope, range]);
-  const orgs = childrenOf("ama-enterprise");
+  const tree = useBrandTree();
 
   return (
     <>
@@ -33,18 +33,16 @@ export function OverviewView() {
           <>
             <DemoBadge className="hidden md:inline-flex" />
             <Select value={brandId} onValueChange={(v) => setBrandId(v as BrandId)}>
-              <SelectTrigger className="h-9 w-[min(240px,calc(50vw-28px))] bg-card" aria-label="Brand">
+              <SelectTrigger className="h-9 w-[min(260px,calc(50vw-28px))] bg-card [&_[data-slot=select-value]]:truncate" aria-label="Brand" title={brand.kind === "enterprise" ? "All AMA brands" : brand.name}>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent position="popper" align="end">
-                <SelectItem value="ama-enterprise">All AMA brands</SelectItem>
-                <SelectSeparator />
-                {orgs.map((o) => [
-                  <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>,
-                  ...childrenOf(o.id).map((n) => (
-                    <SelectItem key={n.id} value={n.id} className="pl-6 text-muted-foreground">{n.name}</SelectItem>
-                  )),
-                ])}
+              <SelectContent position="popper" align="end" className="max-w-[min(360px,calc(100vw-32px))]">
+                {tree.map(({ brand: b, depth }) => (
+                  <SelectItem key={b.id} value={b.id} title={b.name} style={{ paddingLeft: 8 + depth * 14 }} className={depth > 1 ? "text-muted-foreground" : undefined}>
+                    {b.kind === "enterprise" ? "All AMA brands" : b.name}
+                  </SelectItem>
+                ))}
+                {brand.status === "archived" && <SelectItem value={brand.id}>{brand.name} (archived)</SelectItem>}
               </SelectContent>
             </Select>
             <Select value={range} onValueChange={(v) => setRange(v as DateRangeKey)}>
@@ -83,7 +81,7 @@ export function OverviewView() {
         </div>
 
         <p className="text-center text-xs text-muted-foreground">
-          All figures are demo data generated for the prototype ({brands.length - 1} illustrative brands, Facebook, Instagram and LinkedIn). No real accounts are connected.
+          Demo data: all figures are generated for the prototype from illustrative Facebook, Instagram and LinkedIn accounts. No real accounts are connected.
         </p>
       </div>
     </>

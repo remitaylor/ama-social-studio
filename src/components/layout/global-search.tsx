@@ -2,12 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, FileText, ImageIcon, Megaphone, Search } from "lucide-react";
+import { Building2, Contact, FileText, ImageIcon, Megaphone, Search } from "lucide-react";
 import { assets } from "@/data/assets";
-import { brands } from "@/data/brands";
 import { campaigns } from "@/data/campaigns";
 import { posts } from "@/data/posts";
-import { brandById } from "@/data/brands";
+import { useBrandLookup, useBrands } from "@/lib/org";
 import { useWorkspace } from "@/lib/workspace";
 import { statusMeta } from "@/lib/status";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from "@/components/ui/command";
@@ -18,6 +17,8 @@ export function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const { setBrandId } = useWorkspace();
+  const brands = useBrands().filter((b) => b.status === "active");
+  const brandOf = useBrandLookup();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -53,7 +54,7 @@ export function GlobalSearch() {
           <CommandEmpty>No matches in the demo data.</CommandEmpty>
           <CommandGroup heading="Posts">
             {posts.map((p) => (
-              <CommandItem key={p.id} value={`post ${p.title} ${brandById[p.brandId].name}`} onSelect={() => go(p.status === "in_review" || p.status === "changes_requested" ? "/approvals" : "/content")}>
+              <CommandItem key={p.id} value={`post ${p.title} ${brandOf(p.brandId).name}`} onSelect={() => go(p.status === "in_review" || p.status === "changes_requested" ? "/approvals" : "/content")}>
                 <FileText aria-hidden />
                 <span className="truncate">{p.title}</span>
                 <CommandShortcut className="tracking-normal">{statusMeta[p.status].label}</CommandShortcut>
@@ -81,6 +82,14 @@ export function GlobalSearch() {
             {brands.map((b) => (
               <CommandItem key={b.id} value={`brand ${b.name} ${b.shortName}`} onSelect={() => { setBrandId(b.id); setOpen(false); }}>
                 <Building2 aria-hidden /> {b.kind === "enterprise" ? "All AMA brands" : b.name}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+          <CommandSeparator />
+          <CommandGroup heading="Brand profiles">
+            {brands.map((b) => (
+              <CommandItem key={b.id} value={`profile ${b.name} ${b.shortName} ${b.legalEntity ?? ""}`} onSelect={() => go(`/brands/${b.id}`)}>
+                <Contact aria-hidden /> {b.name}
               </CommandItem>
             ))}
           </CommandGroup>

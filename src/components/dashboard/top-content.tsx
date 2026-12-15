@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { BrandId, DateRangeKey } from "@/types";
 import { assetById } from "@/data/assets";
-import { brandById } from "@/data/brands";
+import { useBrandLookup } from "@/lib/org";
 import { DEMO_TODAY } from "@/data/demo-clock";
 import { posts } from "@/data/posts";
 import { rangeDays } from "@/lib/analytics";
@@ -13,6 +13,7 @@ import { BrandDot } from "@/components/shared/brand-avatar";
 import { ChannelStack } from "@/components/shared/channel-icon";
 
 export function TopContent({ scope, range }: { scope: BrandId[]; range: DateRangeKey }) {
+  const brandOf = useBrandLookup();
   const since = DEMO_TODAY.getTime() - rangeDays[range] * 864e5;
   const top = posts
     .filter((p) => scope.includes(p.brandId) && p.status === "published" && p.publishedAt && +new Date(p.publishedAt) >= since)
@@ -35,7 +36,7 @@ export function TopContent({ scope, range }: { scope: BrandId[]; range: DateRang
         <ul className="mt-3 grid gap-3 sm:grid-cols-3">
           {top.map(({ post, reach, engagements, rate }) => {
             const asset = post.mediaIds[0] ? assetById[post.mediaIds[0]] : undefined;
-            const brand = brandById[post.brandId];
+            const brand = brandOf(post.brandId);
             return (
               <li key={post.id} className="overflow-hidden rounded-xl border border-border">
                 <div className="relative aspect-[16/10] bg-secondary">

@@ -10,12 +10,16 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 export function ChannelDonut({ scope }: { scope: BrandId[] }) {
   const data = getChannelBreakdown(scope).filter((d) => d.audience > 0);
   const total = data.reduce((a, d) => a + d.audience, 0);
+  // Largest-remainder rounding so the shares always add up to exactly 100%.
+  const raw = data.map((d) => (total ? (d.audience / total) * 100 : 0));
+  const pct = raw.map(Math.floor);
+  raw.map((r, i) => [r - Math.floor(r), i] as const).sort((a, b) => b[0] - a[0]).slice(0, 100 - pct.reduce((a, b) => a + b, 0)).forEach(([, i]) => pct[i]++);
   const config = Object.fromEntries(data.map((d) => [d.channel, { label: channelMeta[d.channel].label, color: channelMeta[d.channel].chartColor }])) satisfies ChartConfig;
 
   return (
     <section className="surface flex flex-col p-5" aria-labelledby="channel-title">
       <h2 id="channel-title" className="font-semibold text-ink">Channel breakdown</h2>
-      <p className="text-xs text-muted-foreground">Audience by channel today</p>
+      <p className="text-xs text-muted-foreground">Followers by channel today, summed across accounts</p>
       {total === 0 ? (
         <p className="py-10 text-center text-sm text-muted-foreground">No connected channels for this brand.</p>
       ) : (
@@ -30,7 +34,7 @@ export function ChannelDonut({ scope }: { scope: BrandId[] }) {
                     viewBox && "cx" in viewBox ? (
                       <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle" dominantBaseline="middle">
                         <tspan x={viewBox.cx} y={(viewBox.cy ?? 0) - 6} className="fill-ink text-xl font-bold">{formatCompact(total)}</tspan>
-                        <tspan x={viewBox.cx} y={(viewBox.cy ?? 0) + 14} className="fill-muted-foreground text-xs">Audience</tspan>
+                        <tspan x={viewBox.cx} y={(viewBox.cy ?? 0) + 14} className="fill-muted-foreground text-xs">Followers</tspan>
                       </text>
                     ) : null
                   }
@@ -44,7 +48,7 @@ export function ChannelDonut({ scope }: { scope: BrandId[] }) {
                 <span className="size-2.5 rounded-full" style={{ background: channelMeta[d.channel].chartColor }} aria-hidden />
                 <span className="flex-1 text-ink">{channelMeta[d.channel].label}</span>
                 <span className="tabular-nums text-muted-foreground">{formatNumber(d.audience)}</span>
-                <span className="w-12 text-right text-xs font-semibold tabular-nums text-ink">{Math.round((d.audience / total) * 100)}%</span>
+                <span className="w-12 text-right text-xs font-semibold tabular-nums text-ink">{pct[data.indexOf(d)]}%</span>
               </li>
             ))}
           </ul>

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { BrandId } from "@/types";
-import { accounts } from "@/data/accounts";
+import { useAccounts } from "@/lib/org";
+import { accountStatusMeta } from "@/lib/channels";
 import { DEMO_TODAY } from "@/data/demo-clock";
 import { inboxThreads } from "@/data/notifications";
 import { posts } from "@/data/posts";
@@ -15,21 +16,26 @@ const WEEK = 7 * 864e5;
 export function AttentionPanel({ scope }: { scope: BrandId[] }) {
   const localDrafts = useLocalDrafts().filter((d) => scope.includes(d.brandId));
   const inScope = posts.filter((p) => scope.includes(p.brandId));
+  const accounts = useAccounts();
   const now = DEMO_TODAY.getTime();
+  const n = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
   const items = [
-    { count: inScope.filter((p) => p.status === "in_review").length, label: "Posts awaiting approval", href: "/approvals", tone: "bg-amber-soft text-amber-ink" },
-    { count: inScope.filter((p) => p.status === "changes_requested").length, label: "Posts sent back with changes", href: "/approvals", tone: "bg-coral-soft text-coral-ink" },
+    { count: inScope.filter((p) => p.status === "in_review").length, one: "Post awaiting approval", many: "Posts awaiting approval", href: "/approvals", tone: "bg-amber-soft text-amber-ink" },
+    { count: inScope.filter((p) => p.status === "changes_requested").length, one: "Post sent back with changes", many: "Posts sent back with changes", href: "/approvals", tone: "bg-coral-soft text-coral-ink" },
     {
       count: inScope.filter((p) => p.status === "draft" && p.scheduledAt && +new Date(p.scheduledAt) - now < WEEK).length + localDrafts.length,
-      label: "Drafts due this week",
+      one: "Draft due this week",
+      many: "Drafts due this week",
       href: "/content",
       tone: "bg-lavender text-violet-ink",
     },
-    { count: inboxThreads.filter((t) => t.unread && scope.includes(t.brandId)).length, label: "Unread messages", href: "/inbox", tone: "bg-sky-soft text-sky-ink" },
-    { count: accounts.filter((a) => a.status !== "connected" && scope.includes(a.brandId)).length, label: "Accounts need reconnecting", href: "/brands", tone: "bg-coral-soft text-coral-ink" },
-    { count: inScope.filter((p) => p.status === "failed").length, label: "Posts failed to publish", href: "/content", tone: "bg-red-50 text-red-700" },
-  ].filter((i) => i.count > 0);
+    { count: inboxThreads.filter((t) => t.unread && scope.includes(t.brandId)).length, one: "Unread message", many: "Unread messages", href: "/inbox", tone: "bg-sky-soft text-sky-ink" },
+    { count: accounts.filter((a) => accountStatusMeta[a.status].attention && scope.includes(a.brandId)).length, one: "Account needs attention", many: "Accounts need attention", href: "/brands?tab=accounts&health=attention", tone: "bg-coral-soft text-coral-ink" },
+    { count: inScope.filter((p) => p.status === "failed").length, one: "Post failed to publish", many: "Posts failed to publish", href: "/content", tone: "bg-red-50 text-red-700" },
+  ]
+    .filter((i) => i.count > 0)
+    .map((i) => ({ ...i, label: n(i.count, i.one, i.many) }));
 
   return (
     <section className="surface p-5" aria-labelledby="attention-title">

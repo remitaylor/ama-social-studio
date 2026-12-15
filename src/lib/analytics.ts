@@ -1,6 +1,7 @@
-import type { AnalyticsMetric, BrandId, Channel, DailyStat, DateRangeKey } from "@/types";
+import type { AnalyticsMetric, Brand, BrandId, Channel, DailyStat, DateRangeKey } from "@/types";
 import { dailyStats } from "@/data/analytics";
-import { brandById, brandScope, childrenOf } from "@/data/brands";
+import { ROOT_BRAND_ID } from "@/data/brands";
+import { childrenOf, scopeOf } from "./org/hierarchy";
 import { dayKey } from "@/data/demo-clock";
 import { channels } from "./channels";
 
@@ -65,38 +66,43 @@ export type BrandRow = {
   reach: number;
   engagementRate: number;
   posts: number;
-  /** Change in audience vs the previous period, as a fraction. */
-  audienceChange: number;
+  /** Change in audience vs the previous period, as a fraction (null when there is no previous data). */
+  audienceChange: number | null;
   /** Daily reach for a sparkline */
   trend: number[];
+  /** True when the brand has no synced history yet (new brand or no connected accounts). */
+  empty: boolean;
 };
 
 /**
- * Rows for the brand comparison table:
- * all brands → each organization; an organization with networks → its own pages + each network;
- * a single brand → one row per channel.
+ * Rows for the brand comparison table.
+ * A brand with children → its own accounts (if any) + one row per child (each child's subtree aggregated once,
+ * so nothing is double-counted). A brand without children → one row per channel.
  */
-export function getBrandRows(selected: BrandId, range: DateRangeKey): BrandRow[] {
+export function getBrandRows(selected: BrandId, range: DateRangeKey, brands: Brand[]): BrandRow[] {
   const days = rangeDays[range];
+  const index = Object.fromEntries(brands.map((b) => [b.id, b]));
   const make = (id: string, label: string, color: string, brandId: BrandId, scope: BrandId[], channel?: Channel): BrandRow => {
-    const rows = dailyStats.filter((s) => scope.includes(s.brandId) && (!channel || s.channel === channel));
+    const set = new Set(scope);
+    const rows = dailyStats.filter((s) => set.has(s.brandId) && (!channel || s.channel === channel));
     const now = totals(rows, days);
     const prev = totals(rows, days, days);
     const trendMap = new Map<string, number>();
     rows.filter((s) => inWindow(s, days, 0)).forEach((s) => trendMap.set(s.date, (trendMap.get(s.date) ?? 0) + s.reach));
     const trend = [...trendMap.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => v);
-    return { id, label, color, brandId, audience: now.audience, reach: now.reach, engagementRate: now.engagementRate, posts: now.posts, audienceChange: prev.audience ? now.audience / prev.audience - 1 : 0, trend };
+    return { id, label, color, brandId, audience: now.audience, reach: now.reach, engagementRate: now.engagementRate, posts: now.posts, audienceChange: prev.audience ? now.audience / prev.audience - 1 : null, trend, empty: rows.length === 0 };
   };
 
-  const kids = childrenOf(selected);
+  const kids = childrenOf(brands, selected, { includeArchived: true });
+  const me = index[selected];
+  if (!me) return [];
   if (kids.length) {
-    const own = dailyStats.some((s) => s.brandId === selected) && selected !== "ama-enterprise";
-    const rows = kids.map((b) => make(b.id, b.name, b.color, b.id, brandScope(b.id)));
-    if (own) rows.unshift(make(selected, `${brandById[selected].name} (main pages)`, brandById[selected].color, selected, [selected]));
-    return rows.filter((r) => r.audience > 0).sort((a, b) => b.audience - a.audience);
+    const own = selected !== ROOT_BRAND_ID && dailyStats.some((s) => s.brandId === selected);
+    const rows = kids.map((b) => make(b.id, b.status === "archived" ? `${b.name} (archived)` : b.name, b.color, b.id, scopeOf(brands, b.id)));
+    if (own) rows.unshift(make(selected, `${me.name} (own accounts)`, me.color, selected, [selected]));
+    return rows.filter((r) => !r.empty || index[r.brandId]?.status === "active").sort((a, b) => b.audience - a.audience);
   }
-  const b = brandById[selected];
   return channels
-    .map((c) => make(`${selected}-${c}`, `${b.shortName} · ${c === "linkedin" ? "LinkedIn" : c[0].toUpperCase() + c.slice(1)}`, b.color, selected, [selected], c))
-    .filter((r) => r.audience > 0);
+    .map((c) => make(`${selected}-${c}`, `${me.shortName} · ${c === "linkedin" ? "LinkedIn" : c[0].toUpperCase() + c.slice(1)}`, me.color, selected, [selected], c))
+    .filter((r) => !r.empty);
 }

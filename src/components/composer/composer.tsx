@@ -3,13 +3,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import { AlertTriangle, Check, Clock, ImagePlus, Save, Send, X } from "lucide-react";
 import { toast } from "sonner";
-import type { BrandId, Channel, Post } from "@/types";
-import { accounts } from "@/data/accounts";
+import type { Brand, BrandId, Channel, Post, SocialAccount } from "@/types";
 import { assets } from "@/data/assets";
-import { brandById, brandScope, postableBrands } from "@/data/brands";
+import { scopeOf, useAccounts, useBrandLookup, useBrands, usePostableBrands } from "@/lib/org";
+import { isChannel } from "@/lib/channels";
 import { campaigns } from "@/data/campaigns";
 import { currentUser } from "@/data/users";
 import { channelMeta, channels as allChannels } from "@/lib/channels";
@@ -33,7 +34,12 @@ const MAX_MEDIA = 4;
 
 type Form = { brandId: BrandId; channels: Channel[]; title: string; caption: string; mediaIds: string[]; campaignId: string };
 
-function initialForm(draft: Post | undefined, workspaceBrand: BrandId): Form {
+type ChannelAccount = SocialAccount & { channel: Channel };
+const publishable = (accounts: SocialAccount[]) => accounts.filter((a): a is ChannelAccount => isChannel(a.channel));
+const connectedChannels = (accounts: SocialAccount[], brandId: BrandId) =>
+  publishable(accounts).filter((a) => a.brandId === brandId && a.status === "connected").map((a) => a.channel);
+
+function initialForm(draft: Post | undefined, workspaceBrand: BrandId, postable: Brand[], accounts: SocialAccount[]): Form {
   if (draft) {
     return {
       brandId: draft.brandId,
@@ -45,11 +51,9 @@ function initialForm(draft: Post | undefined, workspaceBrand: BrandId): Form {
     };
   }
   // Start in the brand the user is working in, if posts can be made there.
-  const start = postableBrands.find((b) => b.id === workspaceBrand) ? workspaceBrand : "ama-corporate";
-  return { brandId: start, channels: accounts.filter((a) => a.brandId === start && a.status === "connected").map((a) => a.channel), title: "", caption: "", mediaIds: [], campaignId: "none" };
+  const start = postable.find((b) => b.id === workspaceBrand)?.id ?? postable[0]?.id ?? "ama-corporate";
+  return { brandId: start, channels: connectedChannels(accounts, start), title: "", caption: "", mediaIds: [], campaignId: "none" };
 }
-
-const noopSubscribe = () => () => {};
 
 export function Composer() {
   const params = useSearchParams();
@@ -57,7 +61,7 @@ export function Composer() {
   const drafts = useLocalDrafts();
   const draft = draftId ? drafts.find((d) => d.id === draftId) : undefined;
   // Wait until browser state (workspace brand, local drafts) is readable so the form starts in the right brand.
-  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const hydrated = useHydrated();
   if (!hydrated) return <div className="h-[60vh] animate-pulse rounded-xl bg-secondary/60" aria-busy="true" aria-label="Loading composer" />;
   // Remount the form once a requested draft is available from local storage.
   return <ComposerForm key={draft?.id ?? "new"} draft={draft} />;
@@ -66,18 +70,23 @@ export function Composer() {
 function ComposerForm({ draft }: { draft?: Post }) {
   const router = useRouter();
   const { brandId: workspaceBrand } = useWorkspace();
-  const [form, setForm] = useState<Form>(() => initialForm(draft, workspaceBrand));
+  const postable = usePostableBrands();
+  const allBrands = useBrands();
+  const accounts = useAccounts();
+  const brandOf = useBrandLookup();
+  const [form, setForm] = useState<Form>(() => initialForm(draft, workspaceBrand, postable, accounts));
   const [previewChannel, setPreviewChannel] = useState<Channel | null>(null);
   const [blocked, setBlocked] = useState<null | "schedule" | "review">(null);
 
-  const brandAccounts = useMemo(() => accounts.filter((a) => a.brandId === form.brandId), [form.brandId]);
-  const brandCampaigns = campaigns.filter((c) => c.brandIds.some((b) => brandScope(b).includes(form.brandId)));
+  const brandAccounts = useMemo(() => publishable(accounts).filter((a) => a.brandId === form.brandId), [accounts, form.brandId]);
+  const brandCampaigns = campaigns.filter((c) => c.brandIds.some((b) => scopeOf(allBrands, b).includes(form.brandId)));
+  // A draft can belong to a brand that was archived since; keep it visible but flag it.
+  const brandArchived = brandOf(form.brandId).status === "archived";
   const activePreview = previewChannel && form.channels.includes(previewChannel) ? previewChannel : form.channels[0];
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   function changeBrand(id: BrandId) {
-    const connected = accounts.filter((a) => a.brandId === id && a.status === "connected").map((a) => a.channel);
-    setForm((f) => ({ ...f, brandId: id, channels: connected, campaignId: "none" }));
+    setForm((f) => ({ ...f, brandId: id, channels: connectedChannels(accounts, id), campaignId: "none" }));
   }
 
   function toggleChannel(c: Channel, on: boolean) {
@@ -96,6 +105,7 @@ function ComposerForm({ draft }: { draft?: Post }) {
 
   function save() {
     if (!canSave) return toast.error("Add a title, caption or image before saving.");
+    if (brandArchived) return toast.error("This brand is archived", { description: "Choose an active brand before saving the draft." });
     const now = new Date().toISOString();
     const id = draft?.id ?? `local-${Date.now().toString(36)}`;
     const post: Post = {
@@ -149,6 +159,12 @@ function ComposerForm({ draft }: { draft?: Post }) {
         <div className="flex min-w-0 flex-col gap-5">
           <section className="surface p-5">
             <h2 className="mb-4 text-sm font-semibold">Where it goes</h2>
+            {brandArchived && (
+              <p className="mb-4 flex items-start gap-2 rounded-lg bg-amber-soft/70 p-3 text-xs text-amber-ink">
+                <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden />
+                {brandOf(form.brandId).name} has been archived. Choose an active brand to keep working on this draft.
+              </p>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="brand">Brand</Label>
@@ -157,11 +173,12 @@ function ComposerForm({ draft }: { draft?: Post }) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent position="popper">
-                    {postableBrands.map((b) => (
-                      <SelectItem key={b.id} value={b.id} className={b.kind === "network" ? "pl-6" : undefined}>
+                    {postable.map((b) => (
+                      <SelectItem key={b.id} value={b.id} title={b.name}>
                         {b.name}
                       </SelectItem>
                     ))}
+                    {brandArchived && <SelectItem value={form.brandId} disabled>{brandOf(form.brandId).name} (archived)</SelectItem>}
                   </SelectContent>
                 </Select>
               </div>
@@ -185,7 +202,7 @@ function ComposerForm({ draft }: { draft?: Post }) {
               <legend className="mb-2 text-sm font-medium">Channels</legend>
               {brandAccounts.length === 0 ? (
                 <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
-                  {brandById[form.brandId].name} has no social accounts yet. Accounts are managed in <Link className="font-medium text-violet-ink underline-offset-2 hover:underline" href="/brands">Brands &amp; Accounts</Link>.
+                  {brandOf(form.brandId).name} has no Facebook, Instagram or LinkedIn accounts yet. <Link className="font-medium text-violet-ink underline-offset-2 hover:underline" href={`/brands/${form.brandId}?tab=accounts`}>Add an account in Brands &amp; Accounts</Link>.
                 </p>
               ) : (
                 <div className="grid gap-2 sm:grid-cols-3">
@@ -291,7 +308,7 @@ function ComposerForm({ draft }: { draft?: Post }) {
             <div className="mb-4 flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold">Preview</h2>
               <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                <BrandAvatar brand={brandById[form.brandId]} className="size-5 rounded-md text-[8px]" /> {brandById[form.brandId].name}
+                <BrandAvatar brand={brandOf(form.brandId)} className="size-5 rounded-md text-[8px]" /> {brandOf(form.brandId).name}
               </span>
             </div>
             {form.channels.length === 0 ? (

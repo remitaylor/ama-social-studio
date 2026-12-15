@@ -58,14 +58,29 @@ Use tabular numerals for metrics.
 
 Defined in `src/lib/status.ts`.
 
+### Connection status (social accounts)
+| Status | Label | Style |
+| --- | --- | --- |
+| connected | Connected (Demo) | mint |
+| needs_reconnect | Needs reconnection (Demo) | amber |
+| error | Error (Demo) | red |
+| disconnected | Disconnected | coral |
+| not_connected | Not connected | slate |
+
+Defined in `accountStatusMeta` in `src/lib/channels.ts`. The "(Demo)" suffix stays until real OAuth exists. Brand **health** rolls up its accounts: *Healthy* means everything is connected, *Needs attention* means at least one account is reconnect, error or disconnected, and *No accounts* means none are linked.
+
 ## Components
 - shadcn/ui primitives: Button, Card, Select, Dialog, Popover, Command, Sidebar, Table, Tabs, ToggleGroup, Tooltip, Sheet, and others.
+- Brands module: `BrandCard`/`BrandListRow`, `HierarchyTree` (`role=tree`), `AccountsInventory` (cards <1024px, table ≥1024px), `KindBadge`, `HealthIndicator`, `AccountStatusBadge`, `IllustrativeNote` (amber dashed callout for placeholder content), and `SaveBar` (a sticky dark bar for unsaved edits on profile tabs).
 - Shared app components: `PageHeader`, `StatusBadge`, `ChannelIcon`/`ChannelStack`, `BrandAvatar`/`BrandDot`, `UserAvatar`, `PostThumb`, `DemoBadge`, `Logo`.
 
 ## Rules
 - No emoji icons. Use Lucide only.
 - Channel marks are neutral letterforms in network hues, not third-party logos.
 - No dead buttons. An unbuilt action explains itself with a toast or dialog, and **never** simulates a successful live publish.
-- Mark mock numbers with the **Demo data** badge.
-- Every layout must work at 1920px, 1366px and 390px with no horizontal page scroll.
+- Mark mock numbers with the **Demo data** badge. Mark placeholder brand content (logos, guidelines, account records) with an `IllustrativeNote`.
+- Long brand names wrap to two lines or truncate with a `title` tooltip. Never cut them off silently.
+- A zero change shows as a neutral "—" or "0%" with a flat icon, never green or red.
+- Every layout must work at 1920px, 1366px, about 820px (tablet) and 390px.
+- No horizontal page scroll at any size.
 - Focus states use the violet ring. Every icon-only button has an `aria-label`.

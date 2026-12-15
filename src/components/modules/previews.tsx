@@ -3,13 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo } from "react";
-import { AlertTriangle, ArrowRight, CheckCircle2, CircleSlash, FilePen, Lightbulb, Trash2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, FilePen, Lightbulb, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Channel, PostStatus } from "@/types";
-import { accounts } from "@/data/accounts";
 import { approvals } from "@/data/approvals";
 import { assets } from "@/data/assets";
-import { brandById, brands, childrenOf } from "@/data/brands";
+import { useBrandLookup } from "@/lib/org";
 import { campaigns } from "@/data/campaigns";
 import { DEMO_TODAY, dayKey } from "@/data/demo-clock";
 import { inboxThreads } from "@/data/notifications";
@@ -18,11 +17,11 @@ import { userById, users } from "@/data/users";
 import { getKpis } from "@/lib/analytics";
 import { channelMeta } from "@/lib/channels";
 import { deleteLocalDraft, useLocalDrafts } from "@/lib/drafts";
-import { formatAgo, formatBytes, formatCompact, formatDate, formatTime, formatWhen } from "@/lib/format";
+import { formatAgo, formatBytes, formatDate, formatTime, formatWhen } from "@/lib/format";
 import { statusMeta } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { useInScope, useWorkspace } from "@/lib/workspace";
-import { BrandAvatar, BrandDot } from "@/components/shared/brand-avatar";
+import { BrandDot } from "@/components/shared/brand-avatar";
 import { ChannelIcon, ChannelStack } from "@/components/shared/channel-icon";
 import { PostThumb } from "@/components/shared/post-thumb";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -40,6 +39,7 @@ const chans = (p: { variants: { channel: Channel }[] }) => p.variants.map((v) =>
 /* ---------------- Calendar ---------------- */
 
 export function CalendarPreview() {
+  const brandOf = useBrandLookup();
   const scoped = useInScope(posts);
   const days = useMemo(() => {
     const upcoming = scoped
@@ -61,12 +61,12 @@ export function CalendarPreview() {
           <p className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{day}</p>
           <ul className="space-y-2">
             {list.map((p) => (
-              <li key={p.id} className="flex items-center gap-3 rounded-lg border p-2.5" style={{ borderLeft: `3px solid ${brandById[p.brandId].color}` }}>
+              <li key={p.id} className="flex items-center gap-3 rounded-lg border p-2.5" style={{ borderLeft: `3px solid ${brandOf(p.brandId).color}` }}>
                 <span className="w-16 shrink-0 text-xs font-medium tabular-nums text-muted-foreground">{formatTime(p.scheduledAt!)}</span>
                 <PostThumb mediaIds={p.mediaIds} className="size-9 rounded-md" sizes="36px" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{p.title}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{brandById[p.brandId].name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{brandOf(p.brandId).name}</span>
                 </span>
                 <ChannelStack channels={chans(p)} />
                 <StatusBadge status={p.status} className="hidden sm:inline-flex" />
@@ -84,6 +84,7 @@ export function CalendarPreview() {
 const order: PostStatus[] = ["draft", "in_review", "changes_requested", "approved", "scheduled", "publishing", "published", "failed", "archived"];
 
 export function ContentPreview() {
+  const brandOf = useBrandLookup();
   const scoped = useInScope(posts);
   const local = useInScope(useLocalDrafts());
   const counts = order.map((s) => [s, scoped.filter((p) => p.status === s).length] as const);
@@ -113,7 +114,7 @@ export function ContentPreview() {
                 <PostThumb mediaIds={d.mediaIds} className="size-10 rounded-md" sizes="40px" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{d.title}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{brandById[d.brandId].name} · edited {formatAgo(d.updatedAt)}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{brandOf(d.brandId).name} · edited {formatAgo(d.updatedAt)}</span>
                 </span>
                 <ChannelStack channels={chans(d)} />
                 <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${d.title}`}>
@@ -136,7 +137,7 @@ export function ContentPreview() {
               <PostThumb mediaIds={p.mediaIds} className="size-10 rounded-md" sizes="40px" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{p.title}</span>
-                <span className="block truncate text-xs text-muted-foreground">{brandById[p.brandId].name} · {userById[p.authorId]?.name}</span>
+                <span className="block truncate text-xs text-muted-foreground">{brandOf(p.brandId).name} · {userById[p.authorId]?.name}</span>
               </span>
               <ChannelStack channels={chans(p)} />
               <StatusBadge status={p.status} className="hidden sm:inline-flex" />
@@ -185,6 +186,7 @@ export function CampaignsPreview() {
 /* ---------------- Approvals ---------------- */
 
 export function ApprovalsPreview() {
+  const brandOf = useBrandLookup();
   const { scope } = useWorkspace();
   const list = approvals.filter((a) => scope.includes(postById[a.postId].brandId));
   if (!list.length) return <Empty>Nothing waiting for review in this brand.</Empty>;
@@ -198,7 +200,7 @@ export function ApprovalsPreview() {
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{p.title}</span>
               <span className="block truncate text-xs text-muted-foreground">
-                {brandById[p.brandId].name} · from {userById[a.requestedBy]?.name} · reviewer {userById[a.reviewerId]?.name}
+                {brandOf(p.brandId).name} · from {userById[a.requestedBy]?.name} · reviewer {userById[a.reviewerId]?.name}
               </span>
               {a.note && <span className="mt-1 block text-xs text-coral-ink">“{a.note}”</span>}
             </span>
@@ -214,6 +216,7 @@ export function ApprovalsPreview() {
 /* ---------------- Inbox ---------------- */
 
 export function InboxPreview() {
+  const brandOf = useBrandLookup();
   const list = useInScope(inboxThreads);
   if (!list.length) return <Empty>No messages for this brand.</Empty>;
   return (
@@ -224,7 +227,7 @@ export function InboxPreview() {
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2 text-sm">
               <span className={cn("truncate", t.unread && "font-semibold")}>{t.author}</span>
-              <span className="truncate text-xs text-muted-foreground">on {brandById[t.brandId].name}</span>
+              <span className="truncate text-xs text-muted-foreground">on {brandOf(t.brandId).name}</span>
             </span>
             <span className="mt-0.5 block text-sm text-muted-foreground">{t.preview}</span>
           </span>
@@ -261,6 +264,7 @@ export function AnalyticsPreview() {
 /* ---------------- Assets ---------------- */
 
 export function AssetsPreview() {
+  const brandOf = useBrandLookup();
   const list = useInScope(assets);
   const shown = list.length ? list : assets;
   return (
@@ -275,60 +279,13 @@ export function AssetsPreview() {
             </div>
             <figcaption className="p-2.5">
               <p className="truncate text-sm font-medium">{a.name}</p>
-              <p className="truncate text-xs text-muted-foreground">{brandById[a.brandId].name} · {formatBytes(a.size)}</p>
+              <p className="truncate text-xs text-muted-foreground">{brandOf(a.brandId).name} · {formatBytes(a.size)}</p>
             </figcaption>
           </figure>
         ))}
       </div>
     </>
   );
-}
-
-/* ---------------- Brands & accounts ---------------- */
-
-const statusChip = {
-  connected: { label: "Connected (demo)", className: "bg-mint-soft text-mint-ink", icon: CheckCircle2 },
-  needs_reconnect: { label: "Needs reconnect", className: "bg-coral-soft text-coral-ink", icon: AlertTriangle },
-  not_connected: { label: "Not connected", className: "bg-slate-100 text-slate-600", icon: CircleSlash },
-} as const;
-
-function BrandRow({ id, depth }: { id: (typeof brands)[number]["id"]; depth: number }) {
-  const b = brandById[id];
-  const accs = accounts.filter((a) => a.brandId === id);
-  return (
-    <>
-      <li className="p-3" style={{ paddingLeft: 12 + depth * 16 }}>
-        <div className="flex items-center gap-3">
-          <BrandAvatar brand={b} className={depth ? "size-7 text-[10px]" : undefined} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">{b.name}</span>
-            <span className="block text-xs text-muted-foreground capitalize">{b.kind}{accs.length ? ` · ${accs.length} account${accs.length > 1 ? "s" : ""}` : ""}</span>
-          </span>
-        </div>
-        {accs.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-2 sm:pl-11">
-            {accs.map((a) => {
-              const s = statusChip[a.status];
-              return (
-                <span key={a.id} className="inline-flex max-w-full min-w-0 flex-wrap items-center gap-1.5 rounded-lg border bg-card py-1 pr-2 pl-1 text-xs">
-                  <ChannelIcon channel={a.channel} size="sm" />
-                  <span className="max-w-40 min-w-0 truncate">{a.handle}</span>
-                  <span className="text-muted-foreground">{a.followers ? formatCompact(a.followers) : "—"}</span>
-                  <span className={cn("inline-flex items-center gap-1 rounded px-1 py-px text-[10px] font-medium", s.className)}><s.icon className="size-3" aria-hidden />{s.label}</span>
-                </span>
-              );
-            })}
-          </div>
-        )}
-      </li>
-      {childrenOf(id).map((c) => <BrandRow key={c.id} id={c.id} depth={depth + 1} />)}
-    </>
-  );
-}
-
-export function BrandsPreview() {
-  const { brandId } = useWorkspace();
-  return <ul className="divide-y rounded-lg border"><BrandRow id={brandId} depth={0} /></ul>;
 }
 
 /* ---------------- AI Studio ---------------- */
@@ -370,6 +327,7 @@ export function AiStudioPreview() {
 /* ---------------- Settings ---------------- */
 
 export function SettingsPreview() {
+  const brandOf = useBrandLookup();
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[520px] text-sm">
@@ -379,7 +337,7 @@ export function SettingsPreview() {
             <tr key={u.id}>
               <td className="py-2.5"><span className="flex items-center gap-2.5"><UserAvatar user={u} /><span><span className="block font-medium">{u.name}</span><span className="block text-xs text-muted-foreground">{u.title}</span></span></span></td>
               <td className="py-2.5 capitalize">{u.role}</td>
-              <td className="py-2.5 text-muted-foreground">{u.brandIds.length ? u.brandIds.map((b) => brandById[b].name).join(", ") : "All brands"}</td>
+              <td className="py-2.5 text-muted-foreground">{u.brandIds.length ? u.brandIds.map((b) => brandOf(b).name).join(", ") : "All brands"}</td>
             </tr>
           ))}
         </tbody>

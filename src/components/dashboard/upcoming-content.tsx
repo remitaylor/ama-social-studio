@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { BrandId } from "@/types";
-import { brandById } from "@/data/brands";
+import { useBrandLookup } from "@/lib/org";
 import { DEMO_TODAY } from "@/data/demo-clock";
 import { posts } from "@/data/posts";
 import { formatWhen } from "@/lib/format";
@@ -13,6 +13,7 @@ import { PostThumb } from "@/components/shared/post-thumb";
 import { StatusBadge } from "@/components/shared/status-badge";
 
 export function UpcomingContent({ scope }: { scope: BrandId[] }) {
+  const brandOf = useBrandLookup();
   const now = DEMO_TODAY.getTime();
   const upcoming = posts
     .filter((p) => scope.includes(p.brandId) && p.scheduledAt && +new Date(p.scheduledAt) >= now && ["scheduled", "approved", "publishing"].includes(p.status))
@@ -33,7 +34,7 @@ export function UpcomingContent({ scope }: { scope: BrandId[] }) {
       ) : (
         <ul className="mt-3 divide-y divide-border">
           {upcoming.map((p) => {
-            const brand = brandById[p.brandId];
+            const brand = brandOf(p.brandId);
             return (
               <li key={p.id} className="flex items-center gap-3 py-3 first:pt-1 last:pb-0">
                 <PostThumb mediaIds={p.mediaIds} className="size-12 sm:size-14" />

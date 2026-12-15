@@ -2,21 +2,29 @@
 
 import { useMemo } from "react";
 import type { BrandId } from "@/types";
-import { brandById, brandScope } from "@/data/brands";
+import { ROOT_BRAND_ID } from "@/data/brands";
+import { useBrandIndex, useBrands } from "./org/store";
+import { scopeOf } from "./org/hierarchy";
 import { createLocalStore } from "./local-store";
 
 /** Global brand context. Persists across navigation and reloads (localStorage). */
-const store = createLocalStore<BrandId>("social-studio:brand", "ama-enterprise");
+const store = createLocalStore<BrandId>("social-studio:brand", ROOT_BRAND_ID);
 
 export function useWorkspace() {
   const raw = store.useValue();
-  const brandId: BrandId = brandById[raw] ? raw : "ama-enterprise";
-  const scope = useMemo(() => brandScope(brandId), [brandId]);
-  return { brandId, brand: brandById[brandId], scope, setBrandId: (id: BrandId) => store.set(id) };
+  const brands = useBrands();
+  const index = useBrandIndex();
+  // Fall back to the enterprise if the stored brand no longer exists (e.g. after a demo reset).
+  const brandId: BrandId = index[raw] ? raw : ROOT_BRAND_ID;
+  const scope = useMemo(() => scopeOf(brands, brandId), [brands, brandId]);
+  return { brandId, brand: index[brandId], scope, setBrandId: (id: BrandId) => store.set(id) };
 }
 
-/** Filter any list of records with a brandId down to the current brand context. */
+/** Filter any list of records with a brandId down to the current brand context (parent includes descendants). */
 export function useInScope<T extends { brandId: BrandId }>(items: T[]): T[] {
   const { scope } = useWorkspace();
-  return useMemo(() => items.filter((i) => scope.includes(i.brandId)), [items, scope]);
+  return useMemo(() => {
+    const set = new Set(scope);
+    return items.filter((i) => set.has(i.brandId));
+  }, [items, scope]);
 }

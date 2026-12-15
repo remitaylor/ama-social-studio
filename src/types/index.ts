@@ -9,50 +9,156 @@ export type ISODate = string;
 
 /* ---------- Brands ---------- */
 
-export type BrandId =
-  | "ama-enterprise"
-  | "ama-corporate"
-  | "ama-practices"
-  | "southern-primary-care"
-  | "st-louis-area"
-  | "southeast-missouri"
-  | "missouri-valley"
-  | "ama-ohio"
-  | "ama-ltc"
-  | "post-acute-medical";
+/** Stable, URL-safe brand ID. Seed brands use readable slugs; brands created in the app get a generated slug. */
+export type BrandId = string;
 
-export type BrandKind = "enterprise" | "organization" | "network";
+/**
+ * Marketing/operational brand types. The hierarchy follows how AMA markets itself,
+ * not strictly its legal structure (legal entities are recorded on the brand instead).
+ */
+export type BrandKind =
+  | "enterprise"
+  | "organization"
+  | "subsidiary"
+  | "brand"
+  | "network"
+  | "practice"
+  | "hospital"
+  | "location";
+
+export type BrandStatus = "active" | "archived";
 
 export interface Brand {
   id: BrandId;
   name: string;
   shortName: string;
-  /** Parent brand: networks sit under AMA Practices; organizations under the enterprise. */
+  /** Every brand except the enterprise root has a parent. */
   parentId?: BrandId;
   kind: BrandKind;
   /** Accent used for brand dots, chips and calendar colour-coding. */
   color: string;
+  secondaryColor?: string;
   initials: string;
   description: string;
   website?: string;
+  /** Associated legal entity, where relevant (informational only). */
+  legalEntity?: string;
+  primaryContactId?: ID;
+  /** IANA time zone used as the brand's default for scheduling. */
+  timeZone: string;
+  status: BrandStatus;
+  createdAt: ISODate;
+  archivedAt?: ISODate;
+  /** True for brands created in this browser (not part of the seeded demo data). */
+  isLocal?: boolean;
 }
 
 /* ---------- Channels & accounts ---------- */
 
+/** Channels the composer can publish to in this prototype. */
 export type Channel = "facebook" | "instagram" | "linkedin";
 
-export type AccountStatus = "connected" | "needs_reconnect" | "not_connected";
+/** Every platform an account record can represent. Only `Channel`s are publishable for now. */
+export type Platform = Channel | "google_business" | "youtube" | "tiktok" | "x";
+
+export type AccountStatus = "connected" | "needs_reconnect" | "disconnected" | "not_connected" | "error";
+
+export type AccountType = "page" | "business_profile" | "company_page" | "location_profile" | "channel" | "profile";
+
+export type AccountCapability = "publish" | "schedule" | "analytics" | "inbox" | "reviews";
 
 export interface SocialAccount {
   id: ID;
   brandId: BrandId;
-  channel: Channel;
+  channel: Platform;
+  accountType: AccountType;
   handle: string;
   displayName: string;
   followers: number;
   status: AccountStatus;
+  /** Last successful (simulated) sync. */
+  lastSyncAt?: ISODate;
+  /** Explanation shown for error / reconnect states. */
+  statusNote?: string;
+  archived?: boolean;
   /** Every account in the prototype is illustrative, not a verified connection. */
   isDemo: true;
+  /** True for account records created in this browser. */
+  isLocal?: boolean;
+  createdAt?: ISODate;
+}
+
+/* ---------- Brand kit, guidelines, team ---------- */
+
+export interface BrandLogo {
+  /** Free-text description of the approved file (prototype has no uploads). */
+  label: string;
+  note?: string;
+  /** Optional reference to an Asset Library record. */
+  assetId?: ID;
+}
+
+export interface BrandColor {
+  id: ID;
+  name: string;
+  hex: string;
+  role: "primary" | "secondary" | "accent";
+}
+
+export interface BrandDocument {
+  id: ID;
+  name: string;
+  kind: "guidelines" | "template" | "policy" | "other";
+  updatedAt: ISODate;
+}
+
+export interface BrandKit {
+  brandId: BrandId;
+  logos: { primary?: BrandLogo; secondary?: BrandLogo; mark?: BrandLogo };
+  colors: BrandColor[];
+  typography: { heading: string; body: string; notes: string };
+  documents: BrandDocument[];
+  imageryAssetIds: ID[];
+  /** Illustrative until marketing replaces it with approved materials. */
+  approval: "illustrative" | "approved";
+  updatedAt: ISODate;
+}
+
+export interface ContentGuidelines {
+  brandId: BrandId;
+  description: string;
+  mission: string;
+  audiences: string[];
+  voice: string;
+  toneTraits: string[];
+  preferredTerms: string[];
+  avoidTerms: string[];
+  approvedMessages: string[];
+  ctas: string[];
+  hashtags: string[];
+  disclaimers: string[];
+  sensitive: string[];
+  pillars: string[];
+  approval: "illustrative" | "approved";
+  updatedAt: ISODate;
+}
+
+export type BrandRole = "brand_lead" | "contributor" | "brand_approver" | "compliance_reviewer" | "viewer";
+
+export interface BrandTeamMember {
+  userId: ID;
+  role: BrandRole;
+  responsibilities: string;
+  canApprove: boolean;
+  status: "active" | "invited" | "paused";
+}
+
+export interface ApprovalPreferences {
+  requireMarketing: boolean;
+  requireBrandRep: boolean;
+  requireCompliance: boolean;
+  allowBypass: boolean;
+  bypassUserIds: ID[];
 }
 
 /* ---------- Users ---------- */
